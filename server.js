@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const app = express();
+app.use("/api/ev", express.json({ limit: "10mb" }));
 app.use(express.json({ limit: "32kb" }));
 
 const PORT = Number(process.env.PORT || 3000);
