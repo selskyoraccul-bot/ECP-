@@ -369,8 +369,20 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
       if(!canWrite) a.appendChild(el('div','err','Доступ только для просмотра: бронь недоступна.'));
       return;
     }
-    a.appendChild(el('h2','','Требуется вход'));
-    a.appendChild(el('div','sub','Войдите в систему через Telegram, затем откройте вкладку «Мероприятия» снова.'));
+    var cu=''; try{ cu=JSON.parse(localStorage.getItem('mis_s'))||''; }catch(x){}
+    if(cu){
+      a.appendChild(el('h2','','Подтвердите вход'));
+      a.appendChild(el('div','sub','Для мероприятий нужно один раз заново подтвердить аккаунт @'+cu+' через Telegram.'));
+      var rb=el('button','btn sm','Подтвердить через Telegram'); rb.type='button';
+      rb.addEventListener('click',function(){
+        try{ parent.sv('mis_s',null); parent.S=null; parent.afterLogin='ev'; parent.login(); }
+        catch(x){ a.appendChild(el('div','err','Выйдите из аккаунта и войдите снова.')); }
+      });
+      a.appendChild(rb);
+    }else{
+      a.appendChild(el('h2','','Требуется вход'));
+      a.appendChild(el('div','sub','Войдите в систему через Telegram, затем откройте «Мероприятия» снова.'));
+    }
   }
 
   function bookingNode(bk){
