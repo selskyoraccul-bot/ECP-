@@ -313,7 +313,8 @@ const EV_ADMINS = String(process.env.EV_ADMINS || "twynxsz").toLowerCase().split
   .map(s => s.trim().replace(/^@/, "")).filter(Boolean);
 const EV_PATH = /^[\w\-.~:@+]+(\/[\w\-.~:@+]+){0,3}$/;
 // [чтение, запись]: 0 все, 1 вошедший, 2 рабочий, 3 админ
-const EV_RULES = { shows: [0, 3], arrivals: [0, 2], bookings: [2, 2], seats: [0, 1], holders: [0, 1] };
+const EV_RULES = { shows: [0, 3], arrivals: [0, 2], bookings: [2, 2], seats: [0, 1], holders: [0, 1],
+  hallreq: [0, 1], hallstatus: [0, 3], halls: [0, 3] };
 
 function evUser(req) {
   const name = String(req.get("x-ev-user") || "").replace(/^@/, "");
@@ -354,7 +355,7 @@ function evNotify(u, oldData, newData) {
 function evDb(u, q) {
   if (!EV_PATH.test(String(q.path || ""))) return [400, { error: "path" }];
   const lv = evLevel(u), seg = q.path.split("/");
-  const once = (seg[0] === "seats" || seg[0] === "holders") && seg.length === 2;
+  const once = (seg[0] === "seats" || seg[0] === "holders" || seg[0] === "hallreq") && seg.length === 2;
   const row = db.prepare("SELECT data,by_user FROM ev_docs WHERE path=?").get(q.path);
   if (q.op === "get") {
     if (lv < evNeed(q.path, u, false)) return [403, { error: "denied" }];
