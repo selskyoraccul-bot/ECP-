@@ -314,7 +314,7 @@ const EV_ADMINS = String(process.env.EV_ADMINS || "twynxsz").toLowerCase().split
 const EV_PATH = /^[\w\-.~:@+]+(\/[\w\-.~:@+]+){0,3}$/;
 // [чтение, запись]: 0 все, 1 вошедший, 2 рабочий, 3 админ
 const EV_RULES = { shows: [0, 3], arrivals: [0, 2], bookings: [2, 2], seats: [0, 1], holders: [0, 1],
-  hallreq: [0, 1], hallstatus: [0, 3], halls: [0, 3] };
+  hallreq: [0, 1], hallstatus: [0, 3], halls: [0, 3], hallcfg: [0, 3] };
 
 function evUser(req) {
   const name = String(req.get("x-ev-user") || "").replace(/^@/, "");
@@ -356,7 +356,7 @@ function evNotifyAdmins(d, u) {
   const n = ((d.layout || {}).rows || []).reduce((a, r) => a + r.length / 2, 0);
   EV_ADMINS.forEach(a => {
     const r = db.prepare("SELECT telegram_id FROM users WHERE username=? COLLATE NOCASE").get(a);
-    if (r) evTell(r.telegram_id, `Новая заявка на зал «${String(d.name || "").slice(0, 60)}» от @${u.username} (мест: ${n}). Откройте «Мероприятия» → «Админ».`);
+    if (r) evTell(r.telegram_id, `Новая заявка на зал «${String(d.name || "").slice(0, 60)}» от @${u.username} (мест: ${n}). Откройте раздел «Заявки» на сайте.`);
   });
 }
 function evNotifyStatus(id, status) {
@@ -365,6 +365,24 @@ function evNotifyStatus(id, status) {
   const d = JSON.parse(row.data);
   const r = db.prepare("SELECT telegram_id FROM users WHERE username=? COLLATE NOCASE").get(String(d.tg || ""));
   if (r) evTell(r.telegram_id, `Заявка на зал «${d.name}»: ${status === "approved" ? "одобрена" : "отклонена"}.`);
+}
+
+// Владелец зала (тот, чью заявку одобрили) управляет только своим залом и шоу в нём.
+function evOwnerOk(u, seg, q, row) {
+  const me = u.username.toLowerCase();
+  if (seg[0] === "shows") {
+    if (q.op === "delete") return !!row && row.by_user === u.id;
+    const hid = q.data && q.data.hall;
+    if (!hid || !/^[\w-]{1,40}$/.test(String(hid))) return false;
+    const h = db.prepare("SELECT data FROM ev_docs WHERE path=?").get("halls/" + hid);
+    if (!h || String(JSON.parse(h.data).tg || "").toLowerCase() !== me) return false;
+    return !row || row.by_user === u.id;
+  }
+  if (!row) return false;
+  const old = JSON.parse(row.data);
+  if (String(old.tg || "").toLowerCase() !== me) return false;
+  if (q.op === "delete") return true;
+  return !!q.data && q.data.tg === old.tg && JSON.stringify(q.data.layout) === JSON.stringify(old.layout);
 }
 
 function evDb(u, q) {
@@ -386,14 +404,20 @@ function evDb(u, q) {
     if (q.order) out.sort((a, b) => (a.data[q.order] > b.data[q.order]) - (a.data[q.order] < b.data[q.order]));
     return [200, { docs: out }];
   }
-  if (!u || lv < evNeed(q.path, u, true)) return [403, { error: "denied" }];
+  if (!u) return [403, { error: "denied" }];
+  if (seg[0] === "shows" && seg.length === 2 && q.op === "set") {
+    const hid = q.data && q.data.hall;
+    if (!hid || !/^[\w-]{1,40}$/.test(String(hid)) || !db.prepare("SELECT 1 FROM ev_docs WHERE path=?").get("halls/" + hid)) return [400, { error: "hall" }];
+  }
+  const guarded = (seg[0] === "shows" || seg[0] === "halls") && seg.length === 2;
+  if (guarded ? (lv < 3 && !evOwnerOk(u, seg, q, row)) : lv < evNeed(q.path, u, true)) return [403, { error: "denied" }];
   if (q.op === "set") {
     if (!q.data || typeof q.data !== "object" || Array.isArray(q.data)) return [400, { error: "data" }];
     if (once && row) return [409, { error: "exists" }];
     db.prepare("INSERT OR REPLACE INTO ev_docs(path,data,by_user,ts) VALUES(?,?,?,?)")
       .run(q.path, JSON.stringify(q.data), u.id, Date.now());
     if (seg[0] === "bookings" && seg.length === 2) evNotify(u, row && JSON.parse(row.data), q.data);
-    if (seg[0] === "hallreq" && seg.length === 2 && !row) evNotifyAdmins(q.data, u);
+    if (seg[0] === "hallreq" && seg.length === 2 && !row && evRole(u) !== "admin") evNotifyAdmins(q.data, u);
     if (seg[0] === "hallstatus" && seg.length === 2) evNotifyStatus(seg[1], q.data.status);
     return [200, { ok: true }];
   }
@@ -412,6 +436,41 @@ app.get("/api/ev/me", (req, res) => {
 app.all("/api/ev/db", (req, res) => {
   const r = evDb(evUser(req), req.method === "POST" ? (req.body || {}) : req.query);
   res.status(r[0]).json(r[1]);
+});
+app.post("/api/ev/hallreq/decide", (req, res) => {
+  const u = evUser(req);
+  if (!u || evRole(u) !== "admin") return res.status(403).json({ error: "denied" });
+  const id = String((req.body || {}).id || ""), ok = !!(req.body || {}).ok;
+  if (!/^[\w-]{1,40}$/.test(id)) return res.status(400).json({ error: "id" });
+  const row = db.prepare("SELECT data FROM ev_docs WHERE path=?").get("hallreq/" + id);
+  if (!row) return res.status(404).json({ error: "none" });
+  const d = JSON.parse(row.data), now = Date.now();
+  const put = db.prepare("INSERT OR REPLACE INTO ev_docs(path,data,by_user,ts) VALUES(?,?,?,?)");
+  if (ok) put.run("halls/" + id, JSON.stringify({ name: d.name, layout: d.layout, tg: d.tg }), u.id, now);
+  put.run("hallstatus/" + id, JSON.stringify({ status: ok ? "approved" : "rejected" }), u.id, now);
+  evNotifyStatus(id, ok ? "approved" : "rejected");
+  res.json({ ok: true });
+});
+function evHallList(all, u) {
+  const out = [];
+  db.prepare("SELECT path,data FROM ev_docs WHERE path LIKE 'hallreq/%'").all().forEach(r => {
+    const d = JSON.parse(r.data), id = r.path.slice(8);
+    if (!all && String(d.tg || "").toLowerCase() !== u.username.toLowerCase()) return;
+    const st = db.prepare("SELECT data FROM ev_docs WHERE path=?").get("hallstatus/" + id);
+    out.push({ id, name: d.name, tg: d.tg, ts: d.ts, status: st ? JSON.parse(st.data).status : "pending",
+      rows: ((d.layout || {}).rows || []).length, seats: ((d.layout || {}).rows || []).reduce((a, x) => a + x.length / 2, 0) });
+  });
+  return out;
+}
+app.get("/api/ev/halls/mine", (req, res) => {
+  const u = evUser(req);
+  if (!u) return res.status(403).json({ error: "denied" });
+  res.json({ items: evHallList(false, u) });
+});
+app.get("/api/ev/halls/all", (req, res) => {
+  const u = evUser(req);
+  if (!u || evRole(u) !== "admin") return res.status(403).json({ error: "denied" });
+  res.json({ items: evHallList(true, u) });
 });
 app.use("/api/ev/people", (req, res) => {
   const u = evUser(req);
