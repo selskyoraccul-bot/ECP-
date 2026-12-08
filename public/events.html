@@ -161,7 +161,7 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
     var t=$('tabs'), list=[['shows','Шоу']]; t.textContent='';
     if(ME) list.push(['newhall','Свой зал']);
     if(isWorker()||canEd) list.push(['work','Работа']);
-    if(isAdmin()) list.push(['admin','Админ']);
+    if(isAdmin()) list.push(['admin','Админ'+(pendHalls?' ('+pendHalls+')':'')]);
     t.hidden=(list.length<2||view==='hall');
     list.forEach(function(x){
       var b=el('button','tab'+(view===x[0]?' on':''),x[1]); b.type='button';
@@ -484,7 +484,7 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
     w.appendChild(ctl); w.appendChild(res);
   }
 
-  var halls={}, hallSel=null;
+  var halls={}, hallSel=null, pendHalls=0;
   function layoutOf(s){ return s&&s.hall&&halls[s.hall]?halls[s.hall].layout:null; }
   function hallInfo(id){ var L=id&&halls[id]?halls[id].layout:null, n=L?L.rows.length:26; return {rows:n,split:L?Math.ceil(n*.6):16}; }
   function rebuildHall(){
@@ -667,6 +667,7 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
   }
   function renderAdmin(){
     var a=$('admin'); a.textContent=''; if(!isAdmin()) return;
+    renderHallReqs(a);
     a.appendChild(el('h2','','Админ-панель: новое шоу'));
     function inp(ph,type){ var i=el('input'); i.placeholder=ph; if(type) i.type=type; i.autocomplete='off'; return i; }
     var title=inp('Название шоу'), date=inp('','date'), time=inp('','time'), p1=inp('Цена, ряды 1–16, ₽','number'), p2=inp('Цена, ряды 17–26, ₽','number');
@@ -701,7 +702,7 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
       }catch(x){ msg.textContent='Не удалось добавить шоу.'; btn.disabled=false; }
     });
     a.appendChild(note); a.appendChild(btn); a.appendChild(msg);
-    renderPeople(a); renderHallReqs(a);
+    renderPeople(a);
   }
 
   (async function init(){
@@ -714,6 +715,12 @@ textarea{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(
       canWrite=(await user.can('data.write'))!==false; canEd=!!(await user.canEdit());
       var inf=await user.info(); if(inf&&inf.tg) ME={tg:inf.tg,role:inf.role};
       renderAcct(); renderWork(); renderAdmin(); renderShows(); renderTabs();
+      if(isAdmin()){
+        var hr=[], hs={};
+        var upd2=function(){ var n=hr.filter(function(i){ return !hs[i]; }).length; if(n!==pendHalls){ pendHalls=n; renderTabs(); } };
+        db.collection('hallreq').onSnapshot(function(snap){ hr=snap.docs.map(function(d){ return d.id; }); upd2(); },function(){});
+        db.collection('hallstatus').onSnapshot(function(snap){ hs={}; snap.docs.forEach(function(d){ hs[d.id]=1; }); upd2(); },function(){});
+      }
       db.collection('halls').onSnapshot(function(snap){
         halls={}; snap.docs.forEach(function(d){ halls[d.id]=d.data(); }); rebuildHall(); fillHallSel();
       },function(){});

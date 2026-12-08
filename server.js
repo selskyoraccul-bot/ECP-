@@ -352,6 +352,21 @@ function evNotify(u, oldData, newData) {
   });
 }
 
+function evNotifyAdmins(d, u) {
+  const n = ((d.layout || {}).rows || []).reduce((a, r) => a + r.length / 2, 0);
+  EV_ADMINS.forEach(a => {
+    const r = db.prepare("SELECT telegram_id FROM users WHERE username=? COLLATE NOCASE").get(a);
+    if (r) evTell(r.telegram_id, `Новая заявка на зал «${String(d.name || "").slice(0, 60)}» от @${u.username} (мест: ${n}). Откройте «Мероприятия» → «Админ».`);
+  });
+}
+function evNotifyStatus(id, status) {
+  const row = db.prepare("SELECT data FROM ev_docs WHERE path=?").get("hallreq/" + id);
+  if (!row) return;
+  const d = JSON.parse(row.data);
+  const r = db.prepare("SELECT telegram_id FROM users WHERE username=? COLLATE NOCASE").get(String(d.tg || ""));
+  if (r) evTell(r.telegram_id, `Заявка на зал «${d.name}»: ${status === "approved" ? "одобрена" : "отклонена"}.`);
+}
+
 function evDb(u, q) {
   if (!EV_PATH.test(String(q.path || ""))) return [400, { error: "path" }];
   const lv = evLevel(u), seg = q.path.split("/");
@@ -378,6 +393,8 @@ function evDb(u, q) {
     db.prepare("INSERT OR REPLACE INTO ev_docs(path,data,by_user,ts) VALUES(?,?,?,?)")
       .run(q.path, JSON.stringify(q.data), u.id, Date.now());
     if (seg[0] === "bookings" && seg.length === 2) evNotify(u, row && JSON.parse(row.data), q.data);
+    if (seg[0] === "hallreq" && seg.length === 2 && !row) evNotifyAdmins(q.data, u);
+    if (seg[0] === "hallstatus" && seg.length === 2) evNotifyStatus(seg[1], q.data.status);
     return [200, { ok: true }];
   }
   if (q.op === "delete") {
