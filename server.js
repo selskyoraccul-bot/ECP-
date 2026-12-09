@@ -486,6 +486,83 @@ app.use("/api/ev/people", (req, res) => {
   res.json({ ok: true });
 });
 
+
+// ===== Резервная копия всей базы в Supabase (зашифрована) =====
+// На Render без платного диска файл SQLite стирается при перезапуске и деплое.
+// Раз в минуту (и при остановке сервера) база сохраняется в таблицу state,
+// а при пустой базе восстанавливается оттуда.
+const zlib = require("zlib");
+const BK_URL = process.env.SUPABASE_URL || "https://bcmnktypnnnkivqoabuv.supabase.co";
+const BK_KEY = process.env.SUPABASE_KEY || "sb_publishable_T1id5uMj1NpTE-ZyHjgLSg_xEW_jjpT";
+const BK_SECRET = crypto.createHash("sha256").update("bk:" + String(process.env.BACKUP_SECRET || BOT_TOKEN)).digest();
+function bkEncrypt(buf) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", BK_SECRET, iv);
+  const ct = Buffer.concat([c.update(buf), c.final()]);
+  return { v: 1, iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64"), ct: ct.toString("base64") };
+}
+function bkDecrypt(o) {
+  const d = crypto.createDecipheriv("aes-256-gcm", BK_SECRET, Buffer.from(o.iv, "base64"));
+  d.setAuthTag(Buffer.from(o.tag, "base64"));
+  return Buffer.concat([d.update(Buffer.from(o.ct, "base64")), d.final()]);
+}
+function bkDump() {
+  const out = {};
+  db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()
+    .forEach(t => { out[t.name] = db.prepare('SELECT * FROM "' + t.name + '"').all(); });
+  return out;
+}
+function bkRestoreTables(tables) {
+  const known = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t => t.name));
+  db.transaction(() => {
+    for (const [t, rows] of Object.entries(tables)) {
+      if (!known.has(t)) continue;
+      for (const r of rows) {
+        const cols = Object.keys(r);
+        if (!cols.length) continue;
+        db.prepare('INSERT OR IGNORE INTO "' + t + '"(' + cols.map(c => '"' + c + '"').join(",") + ") VALUES(" + cols.map(() => "?").join(",") + ")")
+          .run(...cols.map(c => r[c]));
+      }
+    }
+  })();
+}
+const bkCount = t => db.prepare('SELECT COUNT(*) c FROM "' + t + '"').get().c;
+const bkFresh = bkCount("users") === 0 && bkCount("ev_docs") === 0;
+let bkReady = !bkFresh, bkSlot = 0, bkLast = "";
+const bkHeaders = { apikey: BK_KEY, "Content-Type": "application/json" };
+async function bkRestore() {
+  try {
+    const r = await fetch(BK_URL + "/rest/v1/state?id=in.(srv_backup_0,srv_backup_1)&select=id,data", { headers: bkHeaders });
+    const rows = await r.json();
+    if (!r.ok || !Array.isArray(rows)) throw new Error("нет ответа от Supabase");
+    let best = null;
+    for (const row of rows) {
+      try { const j = JSON.parse(zlib.gunzipSync(bkDecrypt(row.data)).toString()); if (!best || j.ts > best.ts) best = j; } catch (e) {}
+    }
+    if (best) { bkRestoreTables(best.tables); console.log("База восстановлена из резервной копии"); }
+    bkReady = true;
+  } catch (e) { console.warn("Восстановление из копии не удалось, повтор через минуту:", e.message); }
+}
+async function bkPush() {
+  if (!bkReady) return;
+  try {
+    const tables = JSON.stringify(bkDump()), h = crypto.createHash("sha1").update(tables).digest("hex");
+    if (h === bkLast) return;
+    const payload = zlib.gzipSync(Buffer.from('{"ts":' + Date.now() + ',"tables":' + tables + "}"));
+    const r = await fetch(BK_URL + "/rest/v1/state?on_conflict=id", {
+      method: "POST", headers: Object.assign({ Prefer: "resolution=merge-duplicates" }, bkHeaders),
+      body: JSON.stringify([{ id: "srv_backup_" + bkSlot, data: bkEncrypt(payload) }])
+    });
+    if (r.ok) { bkLast = h; bkSlot ^= 1; } else console.warn("Резервная копия не сохранена:", r.status);
+  } catch (e) { console.warn("Резервная копия не сохранена:", e.message); }
+}
+if (bkFresh) bkRestore();
+setInterval(() => { if (bkReady) bkPush(); else bkRestore(); }, 60000);
+setTimeout(() => { bkPush(); }, 15000);
+process.on("SIGTERM", async () => {
+  try { await Promise.race([bkPush(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+  process.exit(0);
+});
+
 app.get("/health", (req, res) => res.status(200).json({ ok: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
