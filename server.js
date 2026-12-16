@@ -3,6 +3,9 @@ const Database = require("better-sqlite3");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const dns = require("node:dns");
+// Some hosting environments prefer broken IPv6 routes; prefer IPv4 for outbound API calls.
+try { dns.setDefaultResultOrder("ipv4first"); } catch {}
 
 const app = express();
 app.use("/api/ev", express.json({ limit: "10mb" }));
@@ -118,16 +121,38 @@ let telegramReady = false;
 let telegramStartupError = "";
 
 async function tg(method, payload = {}) {
-  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  const data = await response.json();
-  if (!response.ok || !data.ok) {
-    throw new Error(data.description || "Telegram API request failed");
+  const url = `https://api.telegram.org/bot${BOT_TOKEN}/${method}`;
+  let lastError;
+  // Transient DNS/TLS/socket errors can occur on cold starts; retry briefly.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000)
+      });
+      const raw = await response.text();
+      let data;
+      try { data = JSON.parse(raw); }
+      catch { throw new Error(`Telegram API вернул не JSON (HTTP ${response.status}).`); }
+      if (!response.ok || !data.ok) {
+        throw new Error(data.description || `Telegram API HTTP ${response.status}`);
+      }
+      return data.result;
+    } catch (error) {
+      lastError = error;
+      const cause = error && error.cause;
+      const detail = [error && error.message, cause && cause.code, cause && cause.message]
+        .filter(Boolean).join(" | ");
+      console.warn(`Telegram ${method}: попытка ${attempt}/3 не удалась: ${detail}`);
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+    }
   }
-  return data.result;
+  const cause = lastError && lastError.cause;
+  const detail = [lastError && lastError.message, cause && cause.code, cause && cause.message]
+    .filter(Boolean).join(" | ");
+  throw new Error(`Не удалось связаться с Telegram (${method}): ${detail || "неизвестная ошибка сети"}`);
 }
 
 async function initializeTelegram() {
@@ -144,10 +169,14 @@ async function initializeTelegram() {
       allowed_updates: ["message"]
     });
     telegramReady = true;
+    telegramStartupError = "";
     console.log("Telegram bot and webhook are ready.");
   } catch (error) {
+    telegramReady = false;
     telegramStartupError = error.message || "Не удалось настроить Telegram.";
     console.error("Telegram setup error:", telegramStartupError);
+    // Keep retrying after temporary outbound-network failures without restarting Render.
+    setTimeout(initializeTelegram, 30000).unref();
   }
 }
 
