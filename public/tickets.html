@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Покупка билетов</title>
+
+
+
+<style>
+:root{--text:#111;--page:#ffffff;--panel:#272727;--bar:#1b1b1b;--card:#272727;--ink:#fff;--field:#fff;--field-ink:#111;--muted:#9a9a9a;--blue:#2d8ee6;--btn:#aecbdc;--btn-ink:#1d3b4d;--soft:#e9e9e9;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--text:#f2f2f2;--page:#0e0e0e;--bar:#171717;--panel:#242424;--card:#242424}}
+:root[data-theme="dark"]{--text:#f2f2f2;--page:#0e0e0e;--bar:#171717;--panel:#242424;--card:#242424}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',Arial,sans-serif;background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+header{background:var(--bar);color:#fff;position:sticky;top:env(safe-area-inset-top,0px);z-index:9}
+.bar{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:14px 22px;gap:16px}
+.logo{display:flex;flex-direction:column;text-decoration:none;color:#fff;width:max-content}
+.logo b{font-family:'BBH Sans Bartle','Archivo Black','Arial Black',Impact,sans-serif;font-weight:400;font-size:34px;line-height:.95;letter-spacing:.5px}
+.logo span{display:flex;align-items:center;font-size:10.5px;font-weight:600;gap:4px;margin-top:3px}
+.logo i{flex:1;height:1.5px;background:#fff;position:relative;transition:margin .3s}
+.logo i::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;border-left:6px solid #fff;border-right:0}
+.logo:hover i{margin-right:-6px}
+nav{display:flex;gap:30px}
+nav a{color:#fff;text-decoration:none;font-weight:700;font-size:19px;transition:opacity .2s}
+nav a:hover{opacity:.7}
+main{max-width:980px;margin:0 auto;padding:18px 14px 40px;display:flex;flex-direction:column;gap:16px}
+.hello{font-size:15px;font-weight:600;color:var(--muted);padding:0 8px}
+.hello b{color:var(--text)}
+.panel{background:var(--panel);border-radius:18px;padding:22px 22px 14px;display:grid;grid-template-columns:1fr 250px;gap:20px;color:#fff}
+form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.f{display:flex;flex-direction:column;gap:7px;min-width:0}
+label{font-size:20px;font-weight:800}
+input{appearance:none;-webkit-appearance:none;color-scheme:light;min-height:36px;height:36px;border:0;border-radius:18px;background:var(--field);color:var(--field-ink);font:500 15px 'Inter',sans-serif;padding:0 15px;width:100%;outline:none;transition:box-shadow .2s}
+input:focus-visible,button:focus-visible{box-shadow:0 0 0 3px var(--blue)}
+input::placeholder{color:#9aa0a6}
+.hint{font-size:11px;font-weight:600;line-height:1.25;color:#ddd;background:none;border:0;text-align:left;cursor:pointer;width:max-content;padding:0}
+.hint u{text-decoration-color:var(--blue);text-underline-offset:2px}
+.dates{position:relative;display:flex;flex-direction:column;gap:14px;width:calc(50% - 10px)}
+.arrow{position:absolute;left:calc(100% + 6px);top:26px;width:110px;height:112px;pointer-events:none}
+.arrow path{stroke:#e4e4e4;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.6s .4s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.go{height:34px;border:0;border-radius:17px;background:var(--btn);color:var(--btn-ink);font:600 15px 'Inter',sans-serif;cursor:pointer;transition:transform .15s,background .2s;margin-top:2px}
+.go:hover{background:#9fc0d3}.go:active{transform:scale(.985)}
+.foot{display:flex;align-items:center;gap:8px;font-family:'BBH Sans Bartle','Arial Black',sans-serif;font-size:9px;margin-top:auto;padding-top:4px}
+.foot small{font:500 10px 'Inter',sans-serif;color:var(--muted)}
+.ad{background:#fff;color:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;text-align:center;padding:14px;min-height:200px;flex-direction:column;gap:6px}
+.ad small{font-size:11px;font-weight:500;color:#777}
+.filters{background:var(--panel);border-radius:14px;padding:11px 18px;display:flex;justify-content:space-between;align-items:center;color:#fff;gap:10px}
+.filters h2{font-size:19px;font-weight:800}
+.tr{display:flex;gap:12px}
+.tr button{width:36px;height:36px;border-radius:9px;border:3px solid transparent;background:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.tr button:hover{transform:translateY(-2px) rotate(-4deg)}
+.tr button.on{border-color:var(--blue)}
+.tr svg{width:22px;height:22px;fill:#111}
+.list{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:14px;padding:22px 18px 14px 14px;display:flex;justify-content:space-between;gap:18px;min-height:190px;color:#fff;animation:up .45s both}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.info{display:flex;flex-direction:column;justify-content:space-between;padding-left:8px;min-width:0}
+.info h3{font-size:30px;font-weight:800;line-height:1.1}
+.meta{display:flex;flex-wrap:wrap;gap:6px 36px;font-size:19px;font-weight:800;margin-top:3px}
+.tag{background:#fff;color:#111;border-radius:12px;font-weight:800;font-size:17px;padding:8px 14px;width:max-content;min-width:220px;margin-left:-10px;margin-bottom:-4px}
+.tag.pop{animation:wob 2.8s 1s infinite}
+@keyframes wob{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-2.5deg)}94%{transform:rotate(2deg)}}
+.buy{width:156px;flex-shrink:0;border:0;border-radius:12px;background:#fff;color:#111;position:relative;overflow:hidden;cursor:pointer;text-align:left;padding:16px;font:800 19px/1.15 'Inter',sans-serif;transition:transform .2s}
+.buy svg{position:absolute;right:-12px;bottom:-10px;width:112px;height:112px;fill:#e6e6e6;transition:transform .5s}
+.buy:hover svg{transform:translate(8px,-8px) rotate(8deg)}
+.buy:active{transform:scale(.97)}
+.empty{background:var(--card);border-radius:14px;padding:38px 20px;text-align:center;color:#fff;font-weight:600;line-height:1.5}
+.empty span{font-size:34px;display:block;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:#fff;color:#111;font-weight:700;padding:13px 20px;border-radius:14px;box-shadow:0 8px 30px #0005;opacity:0;pointer-events:none;transition:.35s;max-width:92vw;text-align:center;z-index:40}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:18px;height:18px;min-height:0;padding:0;flex-shrink:0;accent-color:var(--blue)}
+.tools,.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.recent{font-size:12px;color:var(--muted)}.recent:empty{display:none}
+.chip{border:0;border-radius:16px;background:#3b3b3b;color:#fff;font:600 13px 'Inter',sans-serif;padding:7px 13px;cursor:pointer;transition:background .2s}
+.chip:hover{background:#4b4b4b}.chip[aria-pressed="true"]{background:var(--blue)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:0 6px;color:var(--text)}
+.opts .cnt{font-weight:700;font-size:14px;margin-right:auto}
+.opts label,dialog label{font-size:14px;font-weight:600;display:flex;gap:7px;align-items:center;cursor:pointer}
+select{height:32px;border:0;border-radius:16px;padding:0 12px;background:var(--panel);color:#fff;font:600 13px 'Inter',sans-serif;cursor:pointer}
+.side{display:flex;flex-direction:column;gap:8px;width:156px;flex-shrink:0}
+.side .buy{flex:1 1 auto;min-height:76px;width:100%;height:auto}
+.fav{background:#3b3b3b}.fav[aria-pressed="true"]{background:#e0446a}
+.legal{background:var(--bar);color:#bdbdbd;margin-top:10px;padding:26px 22px calc(26px + env(safe-area-inset-bottom,0px))}
+.lg-in{max-width:980px;margin:0 auto;display:grid;gap:14px;font-size:12.5px;line-height:1.6}
+.lg-in b{color:#fff;font-size:15px}.lg-in .small{color:#8d8d8d;font-size:11.5px}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px}
+.links button,.lnk{background:none;border:0;color:#fff;font:600 13px 'Inter',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}
+.links button:hover,.lnk:hover{color:var(--btn)}
+dialog{border:0;border-radius:18px;background:var(--panel);color:#fff;padding:0;width:min(440px,92vw);margin:auto}
+dialog::backdrop{background:#000b}
+dialog .in{padding:22px;display:flex;flex-direction:column;gap:12px}
+dialog form{display:flex;flex-direction:column;gap:12px}
+dialog h3{font-size:22px;font-weight:800}dialog p{font-size:13px;color:#cfcfcf;line-height:1.5}
+.pax{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px}.pax b{min-width:18px;text-align:center}
+.acts{display:flex;gap:10px;justify-content:flex-end}.acts .go{padding:0 18px;margin:0}
+.ckl{align-items:flex-start;font-weight:500;line-height:1.4}
+.cookie{position:fixed;left:14px;right:14px;max-width:430px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#fff;color:#111;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:13px;font-weight:600;z-index:15;box-shadow:0 8px 30px #0005}
+.cookie[hidden]{display:none}.cookie .lnk{color:#2a6c99}.cookie .go{background:#1b1b1b;color:#fff;padding:0 16px;margin:0;white-space:nowrap}
+body.ck .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media(max-width:560px){.side{width:100%}.cookie{flex-direction:column;align-items:stretch}}
+.ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex-shrink:0}
+.pr{color:#7fc6f5;font-weight:900}
+dialog .toast,.toast{}
+dialog .toast{bottom:auto;top:calc(76px + env(safe-area-inset-top,0px));transform:translate(-50%,-20px)}dialog .toast.show{transform:translate(-50%,0)}
+dialog.full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#1b1b1b;overflow:hidden}
+dialog.full[open]{display:flex;flex-direction:column}
+.bk-top{display:flex;align-items:center;gap:14px;padding:10px 18px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#121212;border-bottom:1px solid #2f2f2f}
+.bk-logo{font-family:'BBH Sans Bartle','Arial Black',sans-serif;font-size:24px}
+.stp{display:flex;gap:4px;list-style:none;margin:0 auto;padding:0;overflow:auto}
+.stp li{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#8a8a8a;padding:5px 12px;border-radius:16px;white-space:nowrap}
+.stp i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#333;display:grid;place-items:center;font-size:12px}
+.stp li.on{color:#fff;background:#2b2b2b}.stp li.on i{background:var(--blue)}.stp li.ok{color:#9ad0a0}.stp li.ok i{background:#2e7d4f;color:#fff}
+.tm{display:flex;gap:6px;align-items:center;font-weight:800;font-size:14px;background:#2b2b2b;padding:6px 12px;border-radius:16px;font-variant-numeric:tabular-nums}
+.x{width:36px;height:36px;border-radius:50%;border:0;background:#2b2b2b;color:#fff;cursor:pointer;display:grid;place-items:center;flex-shrink:0}.x:hover{background:#3b3b3b}
+.bk-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 360px}
+.bk-main{overflow:auto;padding:24px clamp(16px,4vw,48px) 40px;display:flex;flex-direction:column;gap:16px}
+.bk-side{overflow:auto;background:#161616;border-left:1px solid #2f2f2f;padding:22px;display:flex;flex-direction:column;gap:12px;font-size:14px}
+.bk-foot{display:flex;align-items:center;gap:12px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#121212;border-top:1px solid #2f2f2f}
+.tot{margin-right:auto;font-size:22px;font-weight:900}.tot small{display:block;font-size:11px;color:#8a8a8a;font-weight:600}
+.bk-foot .go{padding:0 24px;height:44px;border-radius:22px;margin:0;display:flex;align-items:center;gap:8px}
+.bk-main h2{font-size:26px;font-weight:800}.bk-main .sub{color:#aaa;font-size:14px;margin-top:-8px}
+.box{background:#262626;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.clsw{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.cls{background:#262626;color:#fff;border:2px solid transparent;border-radius:14px;padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit}
+.cls:hover{border-color:#444}.cls.on{border-color:var(--blue);background:#1f2b36}
+.cls b{font-size:18px}.cls .pp{font-size:22px;font-weight:900;color:#7fc6f5}
+.cls ul{list-style:none;display:grid;gap:5px;font-size:13px;margin-top:6px}.cls li.no{color:#6d6d6d;text-decoration:line-through}.cls li:not(.no) .ico{color:#6fcf8f}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.prow small{display:block;color:#999;font-size:12px;margin-left:24px}
+.step{display:flex;align-items:center;gap:12px}.step b{min-width:20px;text-align:center;font-size:17px}
+.er{color:#ff8a8a;font-size:12px}.bad{box-shadow:0 0 0 2px #ff6b6b}
+.f select{height:36px;border:0;border-radius:18px;padding:0 12px;background:#fff;color:#111;font:500 15px 'Inter',sans-serif}
+.pt{font-weight:800;display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs .chip.on{background:var(--blue)}
+.lgd{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#bbb}.lgd i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:5px;background:#3d3d3d}
+.lgd .a{background:var(--blue)}.lgd .t{background:#1a1a1a;border:1px solid #444}.lgd .p{box-shadow:inset 0 0 0 2px #e0a93b}
+.veh{background:#222;border:2px solid #3a3a3a;border-radius:90px 90px 24px 24px/70px 70px 24px 24px;padding:46px 24px 20px;align-self:center;display:flex;flex-direction:column;gap:6px}
+.veh.o{border-radius:28px;padding:24px}
+.srow{display:flex;gap:6px;justify-content:center;align-items:center}
+.seat{width:34px;height:34px;border-radius:9px 9px 5px 5px;border:0;background:#3d3d3d;color:#ddd;font:700 12px 'Inter',sans-serif;cursor:pointer;transition:transform .12s,background .2s}
+.seat:hover:not(:disabled){transform:translateY(-2px);background:#4d4d4d}.seat.pd{box-shadow:inset 0 0 0 2px #e0a93b}
+.seat.sel{background:var(--blue);color:#fff}.seat:disabled{background:#1a1a1a;color:#444;cursor:not-allowed}
+.aisle{width:26px;text-align:center;font-style:normal;font-size:11px;color:#777;font-weight:700}
+.xr{display:flex;align-items:center;gap:12px}.xr>div{flex:1}.xr small{display:block;color:#999;font-size:12px}
+.sw{width:46px;height:26px;border-radius:13px;border:0;background:#444;position:relative;cursor:pointer;flex-shrink:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-pressed="true"]{background:var(--blue)}.sw[aria-pressed="true"]::after{transform:translateX(20px)}
+.badge{background:#2e7d4f;color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px}
+.opt{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;border:2px solid #3a3a3a;background:none;color:#fff;font:600 14px 'Inter',sans-serif;cursor:pointer;flex:1;justify-content:center}
+.opt[aria-pressed="true"]{border-color:var(--blue);background:#1f2b36}
+.rt{display:flex;gap:8px;align-items:center;font-size:17px;flex-wrap:wrap}.mut{color:#aaa;display:flex;gap:7px;align-items:center}
+.lns{list-style:none;display:grid;gap:9px;border-top:1px solid #333;padding-top:12px}.lns li{display:flex;gap:8px;align-items:flex-start}.lns li span{flex:1}.lns li b{white-space:nowrap}.lns .neg b{color:#6fcf8f}
+.sum{display:flex;justify-content:space-between;font-size:20px;font-weight:900;border-top:1px solid #333;padding-top:12px}
+.proc{margin:auto;text-align:center;display:grid;gap:14px;justify-items:center;font-weight:700}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #444;border-top-color:var(--blue);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.okh{display:flex;gap:12px;align-items:center;font-size:24px;font-weight:900}.okh .ico{color:#6fcf8f;width:34px;height:34px}
+.pnr{font-family:'BBH Sans Bartle','Arial Black',sans-serif;letter-spacing:4px;font-size:30px;color:#7fc6f5}
+.tk{display:grid;grid-template-columns:1fr 150px;background:#fff;color:#111;border-radius:16px;overflow:hidden}
+.tk .l{padding:18px 20px;display:grid;gap:8px}.tk .r{border-left:2px dashed #bbb;padding:14px;display:grid;place-items:center;gap:6px;font-size:12px;font-weight:700;text-align:center}
+.tk .big{font-size:26px;font-weight:900;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tk .row{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;font-size:14px}.tk .row small{display:block;color:#777;font-weight:600;font-size:11px}
+.qr{width:96px;height:96px;fill:#111}
+@media(max-width:900px){.bk-body{grid-template-columns:1fr;overflow:auto;display:block}.bk-main{overflow:visible}.bk-side{border-left:0;border-top:1px solid #2f2f2f;overflow:visible}.stp span{display:none}.stp li.on span{display:inline}.tk{grid-template-columns:1fr}.tk .r{border-left:0;border-top:2px dashed #bbb}}
+@media(max-width:760px){.panel{grid-template-columns:1fr}.ad{min-height:120px}.arrow{display:none}.dates{width:100%}}
+@media(max-width:560px){nav{gap:16px}nav a{font-size:14px}.logo b{font-size:28px}.row{grid-template-columns:1fr}.card{flex-direction:column;min-height:0}.buy{width:100%;height:76px}.info{gap:18px}.info h3{font-size:25px}.tag{min-width:0;margin:0}.filters{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.arrow path{stroke-dashoffset:0}}
+
+
+/* ===== чёрно-белое веселье ===== */
+:root{--blue:#52a8d9;--dot:#00000014}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dot:#ffffff14}}
+:root[data-theme="dark"]{--dot:#ffffff14}
+body{background-image:radial-gradient(var(--dot) 1.3px,transparent 1.6px);background-size:22px 22px}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:var(--text)}
+.sky svg{position:absolute;fill:none;stroke:currentColor;stroke-width:1.4;opacity:.16;animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-14px,0)}to{transform:translate(18px,-12px)}}
+.sky .fly{position:absolute;top:16%;left:-220px;display:flex;align-items:center;opacity:.35;animation:cross 26s linear infinite}
+.fly i{display:block;width:150px;border-top:3px dashed currentColor;margin-right:4px}
+.fly svg{position:static;width:34px;height:34px;opacity:1;animation:none;fill:currentColor;stroke:none;transform:rotate(45deg)}
+@keyframes cross{to{transform:translate(calc(100vw + 400px),-50px)}}
+.tick{background:#fff;color:#111;overflow:hidden;white-space:nowrap;font-weight:900;font-size:13px;letter-spacing:2px;text-transform:uppercase;border-block:2px solid #111;padding:6px 0}
+.tick div{display:inline-block;animation:mq 40s linear infinite}.tick span{display:inline-block}
+@keyframes mq{to{transform:translateX(-50%)}}
+.logo b{transition:transform .25s}.logo:hover b{transform:rotate(-3deg) scale(1.05)}
+nav a{border-bottom:3px solid transparent}nav a:hover{opacity:1;border-color:#fff}
+.hello{font-size:19px;color:var(--text)}
+label[for="to"]{text-decoration:underline wavy var(--blue);text-decoration-thickness:2px;text-underline-offset:6px}
+.hint{animation:wig 5s 2s infinite}@keyframes wig{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-4deg)}97%{transform:rotate(3deg)}}
+.go{box-shadow:0 4px 0 #6f93a8;transition:transform .15s,box-shadow .15s,background .2s}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #6f93a8}
+.ad{border:3px dashed #111;position:relative;overflow:hidden}
+.ad::before,.ad::after{position:absolute;font-size:22px}.ad::before{content:"★";top:10px;right:14px;animation:spin 7s linear infinite}.ad::after{content:"✦";bottom:10px;left:14px;animation:spin 9s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{transition:box-shadow .2s}.card:hover{box-shadow:6px 6px 0 var(--blue)}
+.tag{transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--blue)}.tag.pop::before{content:"★ "}
+.pr{color:#fff;text-decoration:underline wavy var(--blue);text-decoration-thickness:2px;text-underline-offset:5px}
+.cls .pp,.pnr{color:#fff}.cls li:not(.no) .ico,.okh .ico{color:#fff}
+.chip[aria-pressed="true"],.tabs .chip.on,.stp li.on i{color:#06202f}
+.fav[aria-pressed="true"]{background:#fff;color:#111}
+.stp li.ok{color:#fff}.stp li.ok i,.badge{background:#fff;color:#111}
+.lns .neg b{color:#9bd3f0}
+.seat.pd{box-shadow:inset 0 0 0 2px #fff}.lgd .p{box-shadow:inset 0 0 0 2px #fff}
+.seat.sel,.lgd .a{background:#fff;color:#111}
+.sw[aria-pressed="true"]{background:#fff}.sw[aria-pressed="true"]::after{background:#111}
+.empty .ebag svg{width:46px;height:46px;margin-bottom:6px}.empty span{display:block}
+.tk{border-left:10px solid #111}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.conf i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{top:105%;transform:translateX(50px) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.sky svg,.sky .fly,.tick div,.hint,.ad::before,.ad::after{animation:none}.sky .fly{display:none}}
+
+/* ===== регистрация и места ===== */
+.stp{flex:1;max-width:820px;margin:0 auto;gap:0;overflow:visible}
+.stp li{flex:1;flex-direction:column;gap:5px;padding:0;border-radius:0;background:none!important;position:relative;font-size:12px;text-align:center;white-space:normal;color:#8a8a8a;align-items:center}
+.stp li::before{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#444}
+.stp li:first-child::before{display:none}.stp li.ok::before,.stp li.on::before{background:#fff}
+.stp li i{position:relative;z-index:1}.stp li.on,.stp li.ok{color:#fff}
+.rtt{font-size:clamp(28px,4vw,44px);font-weight:900;display:flex;gap:12px;align-items:center;flex-wrap:wrap;line-height:1.1}
+.ovh{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px;padding-bottom:12px;border-bottom:1px solid #3a3a3a}
+.prt{display:flex;gap:8px;align-items:center}.prt select{background:#fff;color:#111;border:0;height:36px;border-radius:10px;padding:0 10px;font:600 14px 'Inter',sans-serif;max-width:100%}
+.ib{width:36px;height:36px;border-radius:50%;border:0;background:#3b3b3b;color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s}.ib:hover{transform:scale(1.1) rotate(-6deg)}
+.ib[aria-pressed="true"]{background:#fff;color:#111}.ib[aria-pressed="true"] svg{fill:#111}
+.tl{background:#1f1f1f;border-radius:14px;padding:14px 16px;display:grid}
+.rw{display:grid;grid-template-columns:96px 26px 1fr;column-gap:10px;align-items:center;min-height:46px}
+.rw.mid{min-height:58px}.tt{text-align:right;display:grid}.tt small,.pl2 small{color:#999;font-size:12px}.pl2{display:grid}
+.rw>i{align-self:stretch;position:relative;display:grid;place-items:center;font-style:normal}
+.rw>i::before{content:"";position:absolute;left:50%;width:2px;margin-left:-1px;background:#777;top:0;bottom:0}
+.rw:first-child>i::before{top:50%}.rw:last-child>i::before{bottom:50%}
+.dot::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff;position:relative;z-index:1}
+.ln2 svg{position:relative;z-index:1;background:#1f1f1f;padding:2px 0;transform:rotate(135deg);width:20px;height:20px}
+.carr{display:inline-flex;gap:6px;align-items:center;background:#333;border-radius:12px;padding:3px 10px 3px 4px;font-weight:700;font-size:13px;width:max-content}
+.carr i{background:#fff;color:#111;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px}
+.note{display:flex;gap:10px;align-items:flex-start;border:1px solid #fff;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
+.dob{display:grid;grid-template-columns:70px 1fr 90px;gap:8px}.dob select{height:36px;border:0;border-radius:18px;padding:0 12px;background:#fff;color:#111;font:500 15px 'Inter',sans-serif;min-width:0}
+select.bad,.dob .bad{box-shadow:0 0 0 2px #ff6b6b}
+.addp{flex-direction:row;align-items:center;justify-content:space-between;font-size:17px}
+.wbtn{background:#fff;color:#111;border:0;border-radius:10px;padding:10px 18px;font:700 14px 'Inter',sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center;transition:transform .15s}.wbtn:hover{transform:translateY(-2px)}.wbtn:disabled{opacity:.4;cursor:not-allowed}
+.lns.nb{border-top:0;padding-top:0}.fine{font-size:12px;color:#8d8d8d;line-height:1.5}
+.frz{background:#fff;color:#111;border-radius:14px;padding:16px;display:grid;gap:10px;margin-top:6px;font-size:14px;line-height:1.45}.frz b{font-size:16px}.frz div{color:#444}
+.frz button{background:#111;color:#fff;border:0;border-radius:10px;height:42px;font:700 14px 'Inter',sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+.seatgrid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,470px);gap:24px;align-items:start}
+.seatinfo{display:grid;gap:14px}.plist{display:grid;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;background:#262626;color:#fff;border:2px solid transparent;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;text-align:left}
+.pl.on{border-color:#fff}.pl span{flex:1}.pl small{display:block;color:#999;font-size:12px}.pl em{font-style:normal;font-weight:900;font-size:16px}
+.planebox{background:#fff;color:#111;border-radius:16px;padding:18px;position:sticky;top:0;max-height:calc(100dvh - 190px);overflow:auto;display:grid;gap:10px;justify-items:center}
+.planebox .cap{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#777}
+.planebox .veh{background:#fff;border:2px solid #111;margin:0}
+.planebox .seat{background:#fff;color:#111;border:2px solid #111;box-shadow:none}
+.planebox .seat:hover:not(:disabled){background:#eee}.planebox .seat.pd{border-style:dashed}
+.planebox .seat.sel{background:#111;color:#fff;border-style:solid}
+.planebox .seat:disabled{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px);border-color:#bbb;color:#999}
+.planebox .aisle{color:#666}.planebox .lgd{color:#111;justify-content:center}
+.planebox .lgd i{width:18px;height:18px;border-radius:5px;border:2px solid #111;background:#fff;box-shadow:none}
+.planebox .lgd .p{border-style:dashed}.planebox .lgd .a{background:#111}.planebox .lgd .t{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px);border-color:#bbb}
+@media(max-width:900px){.seatgrid{grid-template-columns:1fr}.planebox{position:static;max-height:none}.rw{grid-template-columns:78px 22px 1fr}.addp{flex-direction:column;align-items:flex-start}}
+.ferr{position:fixed;right:14px;top:calc(96px + env(safe-area-inset-top,0px));max-width:min(380px,92vw);background:#fff;color:#111;border:2px solid #111;border-radius:12px;padding:10px 38px 10px 14px;display:grid;gap:4px;font-size:13px;line-height:1.4;z-index:50;box-shadow:4px 4px 0 var(--blue)}
+.ferr button{position:absolute;top:6px;right:8px;border:0;background:none;font-size:16px;cursor:pointer;color:#111}
+.buy:disabled{opacity:.55;cursor:not-allowed}.buy:disabled:hover svg{transform:none}.buy:disabled:active{transform:none}
+</style>
+<style id="rb">
+/* ===== тема ЕЦПРБ ===== */
+:root{--text:#2b3640;--page:#fff;--panel:#f5f7f9;--bar:#eef2f6;--card:#f5f7f9;--ink:#2b3640;--field:#fff;--field-ink:#2b3640;--muted:#7b8894;--blue:#1a73c9;--btn:#1a73c9;--btn-ink:#fff;--soft:#e9eef2;--dot:transparent;--line:#e1e6ea;--ok:#2e8b57}
+html,body{font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:13px;background:#fff;color:var(--ink)}
+body{background-image:none}
+.sky,.tick,header,.hello,.ad,.legal,.cookie,.foot,.arrow,.hint#egypt{display:none!important}
+main{padding:12px 12px 30px;gap:12px;max-width:980px}
+.panel{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;grid-template-columns:1fr;padding:14px}
+label,label[for=to]{font-size:13px;font-weight:700;text-decoration:none}
+input,select,.f select{border:1px solid #cfd8df;border-radius:6px;height:34px;min-height:34px;background:#fff;color:var(--ink);font:400 13px Roboto,Arial,sans-serif}
+input:focus-visible,button:focus-visible{box-shadow:0 0 0 2px #a9cdf0}
+.dates{width:100%;flex-direction:row;gap:12px}.dates .f{flex:1}
+.go{background:var(--btn);color:#fff;border-radius:6px;box-shadow:none;height:36px;font:700 13px Roboto,Arial,sans-serif}
+.go:hover{background:#155fa5}.go:active{transform:none;box-shadow:none}
+.filters{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.filters h2{font-size:15px;font-weight:700}
+.tr button{border:2px solid var(--line);background:#fff;border-radius:6px;width:36px;height:36px}.tr button.on{border-color:var(--blue)}.tr svg{fill:var(--ink)}
+.opts{color:var(--ink)}
+.chip{background:#e9eef2;color:var(--ink);border-radius:6px;font:600 12px Roboto,Arial,sans-serif}.chip:hover{background:#dde5ec}
+.chip[aria-pressed="true"],.tabs .chip.on{background:var(--blue);color:#fff}
+.fav[aria-pressed="true"]{background:#e0446a;color:#fff}
+select{background:#fff;color:var(--ink);border:1px solid #cfd8df;border-radius:6px;font:400 13px Roboto,Arial,sans-serif}
+.card{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;min-height:0;padding:14px;box-shadow:none}
+.card:hover{box-shadow:none;border-color:#9bbfe3}
+.info{padding-left:0}.info h3{font-size:20px;font-weight:700}
+.meta{font-size:13px;font-weight:600;gap:4px 22px}
+.pr{color:var(--blue);text-decoration:none}
+.tag{background:#eaf3fc;color:var(--blue);border-radius:6px;box-shadow:none;transform:none;margin:0;min-width:0;font-size:13px;padding:6px 12px}.tag.pop{animation:none}.tag.pop::before{content:""}
+.buy{background:var(--blue);color:#fff;border-radius:6px;font:700 14px/1.15 Roboto,Arial,sans-serif;width:130px}.buy svg{fill:#ffffff30}.side{width:130px}
+.empty{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.toast{background:#2b3640;color:#fff;border-radius:6px;box-shadow:none}
+dialog{background:#fff;color:var(--ink);border-radius:8px}dialog p{color:var(--muted)}
+dialog.full{background:#f5f7f9}
+.bk-top{background:#fff;border-bottom:1px solid var(--line);color:var(--ink)}
+.bk-logo{font:700 16px Roboto,Arial,sans-serif;color:var(--blue)}
+.stp li{color:var(--muted)}.stp li.on,.stp li.ok{color:var(--ink)}
+.stp li::before{background:#cfd8df}.stp li.ok::before,.stp li.on::before{background:var(--blue)}
+.stp i{background:#dde5ec;color:var(--ink)}.stp li.on i{background:var(--blue);color:#fff}.stp li.ok i,.badge{background:var(--ok);color:#fff}
+.tm,.x,.ib{background:#e9eef2;color:var(--ink)}.x:hover{background:#dde5ec}
+.bk-side{background:#fff;border-left:1px solid var(--line)}.bk-foot{background:#fff;border-top:1px solid var(--line)}
+.tot small,.lgd,.mut,.fine,.bk-main .sub,.pl small,.xr small,.prow small,.tt small,.pl2 small{color:var(--muted)}
+.box,.cls,.pl,.tl,.opt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.cls,.opt{border:2px solid var(--line)}
+.cls:hover{border-color:#9bbfe3}.cls.on,.opt[aria-pressed="true"]{border-color:var(--blue);background:#eaf3fc}
+.cls .pp,.pnr{color:var(--blue);font-family:Roboto,Arial,sans-serif}.cls li:not(.no) .ico,.okh .ico{color:var(--ok)}.cls li.no{color:#9aa5af}
+.pl.on{border-color:var(--blue)}
+.lns,.sum,.ovh{border-color:var(--line)}.lns .neg b{color:var(--ok)}
+.frz{background:#eaf3fc;color:var(--ink);border:1px solid #cfe2f5}.frz div{color:var(--muted)}.frz button{background:var(--blue);color:#fff}
+.note{border-color:#cfd8df}
+.dot::after{background:var(--ink)}.rw>i::before{background:#aab6c0}.ln2 svg{background:#f5f7f9}.tl{background:#fff}
+.carr{background:#e9eef2;color:var(--ink)}.carr i{background:var(--blue);color:#fff}
+.wbtn{background:var(--blue);color:#fff}
+.tk{border:1px solid var(--line);border-left:10px solid var(--blue);color:var(--ink)}
+.prt select,.dob select{background:#fff;color:var(--ink);border:1px solid #cfd8df}
+.er{color:#c0392b}.bad{box-shadow:0 0 0 2px #e74c3c}
+.veh{background:#fff;border-color:#b7c3cd}
+.seat{background:#e9eef2;color:var(--ink)}.seat:hover:not(:disabled){background:#dde5ec}
+.seat.sel{background:var(--blue);color:#fff}.seat:disabled{background:#cfd6dc;color:#8a96a0}
+.lgd i{background:#e9eef2}.lgd .a{background:var(--blue)}.lgd .t{background:#cfd6dc;border-color:#b7c3cd}
+.planebox{background:#fff;border:1px solid var(--line)}
+.planebox .veh{border-color:#b7c3cd}.planebox .seat{background:#fff;color:var(--ink);border:2px solid #b7c3cd}
+.planebox .seat:hover:not(:disabled){background:#eef2f6}.planebox .seat.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.planebox .seat:disabled{background:repeating-linear-gradient(45deg,#e1e6ea 0 3px,#fff 3px 6px);border-color:#d3dae0;color:#9aa5af}
+.planebox .lgd{color:var(--ink)}.planebox .lgd i{border-color:#b7c3cd}.planebox .lgd .a{background:var(--blue);border-color:var(--blue)}
+.planebox .aisle,.planebox .cap{color:var(--muted)}
+.sw{background:#cfd6dc}.sw[aria-pressed="true"]{background:var(--blue)}.sw[aria-pressed="true"]::after{background:#fff}
+.spin{border-color:#dde5ec;border-top-color:var(--blue)}
+.ferr{background:#fff;color:var(--ink);border:1px solid #cfd8df;box-shadow:none}
+.pt,.rt,.ovh,.rtt,.proc{color:var(--ink)}
+dialog .toast,body.ck dialog .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px));height:auto}
+body.ck .toast{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+.planebox .seat.sel:hover:not(:disabled),.seat.sel:hover:not(:disabled){background:var(--blue);color:#fff}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 000-8 6 6 0 00-11.500 1.500A3.300 3.300 0 007 18z"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.800 5.800 6.200.900-4.500 4.400 1 6.200-5.500-3.100-5.500 3.100 1-6.200L3 9.700l6.200-.900z"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.500 4.500 0 018-2.800A4.500 4.500 0 0120 10c0 6-8 11-8 11z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V5a2 2 0 012-2h2a2 2 0 012 2v3M9 12v5M15 12v5"/></symbol><symbol id="i-meal" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 002 2v8M11 3v6M7 7h4M17 3c-2 2-3 5-3 8h3v10"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="i-seat" viewBox="0 0 24 24"><path d="M8 4h6a2 2 0 012 2v6H8zM6 12h12v4H6zM8 16v4M16 16v4"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0120 0M5 12.500a10 10 0 0114 0M8.500 16a5 5 0 017 0"/><circle cx="12" cy="19" r="1"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.500"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4M4 4v4h4M4 13a8 8 0 0014 4M20 20v-4h-4"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4zM14 6v12"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol></svg>
+<div class="sky" aria-hidden="true"><svg style="left:6%;top:18%;animation-delay:0s;width:48px;height:48px"><use href="#i-cloud"/></svg><svg style="left:78%;top:30%;animation-delay:-4s;width:64px;height:64px"><use href="#i-cloud"/></svg><svg style="left:44%;top:64%;animation-delay:-8s;width:48px;height:48px"><use href="#i-cloud"/></svg><svg style="left:90%;top:72%;animation-delay:-2s;width:34px;height:34px"><use href="#i-star"/></svg><svg style="left:12%;top:82%;animation-delay:-6s;width:30px;height:30px"><use href="#i-star"/></svg><svg style="left:30%;top:44%;animation-delay:-5s;width:28px;height:28px"><use href="#i-spark"/></svg><svg style="left:66%;top:10%;animation-delay:-3s;width:26px;height:26px"><use href="#i-spark"/></svg><b class="fly"><i></i><svg><use href="#i-plane"/></svg></b></div>
+<header><div class="bar">
+  <a class="logo" href="#" aria-label="STARS — путешествие"><b>STARS</b><span>путешествие<i></i></span></a>
+  <nav><a href="#">Сотрудничество</a><a href="#">поиск билетов</a></nav>
+</div></header>
+<div class="tick" aria-hidden="true"><div><span>Каир ✦ Стамбул ✦ Дубай ✦ Сочи ✦ Казань ✦ Санкт-Петербург ✦ Екатеринбург ✦ Каир ✦ Стамбул ✦ Дубай ✦ Сочи ✦ Казань ✦ Санкт-Петербург ✦ Екатеринбург ✦ </span><span>Каир ✦ Стамбул ✦ Дубай ✦ Сочи ✦ Казань ✦ Санкт-Петербург ✦ Екатеринбург ✦ Каир ✦ Стамбул ✦ Дубай ✦ Сочи ✦ Казань ✦ Санкт-Петербург ✦ Екатеринбург ✦ </span></div></div>
+
+<main>
+  <p class="hello" id="hello"></p>
+  <section class="panel">
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div class="f">
+          <label for="to">Куда поедем? (:</label>
+          <input id="to" list="cities" placeholder="Например, Каир">
+          <button type="button" class="hint" id="egypt">Может,<br><u>Египет?</u></button>
+        </div>
+        <div class="f">
+          <label for="from">Откуда?</label>
+          <input id="from" list="cities" placeholder="Ваш город">
+        </div>
+      </div>
+      <div class="tools"><button type="button" class="chip" id="swap"><svg class="ico"><use href="#i-refresh"/></svg> Поменять местами</button><button type="button" class="chip" id="reset">Сбросить всё</button></div>
+      <div class="recent" id="recent"></div>
+      <div class="dates">
+        <svg class="arrow" viewBox="0 0 110 112" aria-hidden="true"><path d="M2 8C50 2 100 10 98 52C96 92 62 104 26 98M40 88L24 98L38 108"/></svg>
+        <div class="f"><label for="dep">Когда?</label><input type="date" id="dep"></div>
+        <div class="f"><label for="arr">Когда прибудем?</label><input type="date" id="arr"></div>
+      </div>
+      <button class="go" type="submit">Поиск</button>
+      <div class="foot"><span>STARS</span><small>ООО Звезда · сделано с заботой о ваших отпусках</small></div>
+    </form>
+    <aside class="ad"><span>реклама.</span><small>здесь могли бы быть вы</small></aside>
+  </section>
+
+  <section class="filters">
+    <h2>Доступные рейсы:</h2>
+    <div class="tr" id="tr" role="group" aria-label="Вид транспорта">
+      <button data-t="train" title="Поезд" aria-label="Поезд"><svg viewBox="0 0 24 24"><path d="M12 2C7.6 2 4 2.5 4 6v9.5C4 17.4 5.6 19 7.5 19L6 20.5v.5h12v-.5L16.5 19c1.9 0 3.5-1.6 3.5-3.5V6c0-3.5-3.6-4-8-4zM7.5 17a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM11 11H6V6h5v5zm2 0V6h5v5h-5zm3.5 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg></button>
+      <button data-t="plane" class="on" title="Самолёт" aria-label="Самолёт"><svg viewBox="0 0 24 24"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></button>
+      <button data-t="bus" title="Автобус" aria-label="Автобус"><svg viewBox="0 0 24 24"><path d="M4 16c0 .9.4 1.7 1 2.2V20c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h8v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1.8c.6-.5 1-1.3 1-2.2V6c0-3.5-3.6-4-8-4S4 2.5 4 6v10zm3.5 1a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm9 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM18 11H6V6h12v5z"/></svg></button>
+      <button data-t="car" title="Такси / авто" aria-label="Такси или автомобиль"><svg viewBox="0 0 24 24"><path d="M18.9 6C18.7 5.4 18.2 5 17.5 5h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8l-2.1-6zM6.5 16a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm11 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM5 11l1.5-4.500h11L19 11H5z"/></svg></button>
+    </div>
+  </section>
+
+  <div class="opts"><span class="cnt" id="count"></span>
+    <select id="sort" aria-label="Сортировка"><option value="rec">Рекомендуемые</option><option value="dep">По времени вылета</option><option value="dur">Сначала быстрые</option></select>
+    <label><input type="checkbox" id="disc"> Только со скидками</label>
+    <button type="button" class="chip" id="favBtn" aria-pressed="false">♥ Избранное (0)</button> <button type="button" class="chip" id="myBtn">Мои билеты</button></div>
+  <section class="list" id="list" aria-live="polite"></section>
+</main>
+<footer class="legal"><div class="lg-in">
+  <div><b>ООО «Звезда»</b><br>ИНН 0000000000 · ОГРН 0000000000000<br>Юридический адрес: [укажите адрес]<br>Эл. почта: [укажите почту] · Тел.: [укажите телефон]</div>
+  <div class="links"><button type="button" data-doc="privacy">Политика конфиденциальности</button><button type="button" data-doc="terms">Пользовательское соглашение</button><button type="button" data-doc="offer">Публичная оферта</button><button type="button" data-doc="cookies">Файлы cookie</button></div>
+  <p class="small">Информация на сайте носит справочный характер и не является публичной офертой (ст. 437 ГК РФ). Расписание, время в пути и условия перевозки определяет перевозчик и могут измениться. Реклама. Персональные данные обрабатываются в соответствии с Федеральным законом № 152-ФЗ «О персональных данных».</p>
+  <p class="small">© <span id="yr">2026</span> ООО «Звезда». Все права защищены.</p>
+</div></footer>
+<div class="cookie" id="cookie" hidden role="region" aria-label="Файлы cookie"><span>Мы используем cookie, чтобы сайт работал удобнее. <button type="button" class="lnk" data-doc="cookies">Подробнее</button></span><button class="go" id="ckOk" type="button">Хорошо</button></div>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="buy" class="full" aria-label="Оформление билета">
+<div class="bk-top"><span class="bk-logo">ЕЦПРБ</span><ol class="stp" id="bkSteps"></ol><span class="tm" title="Места удерживаются за вами"><svg class="ico"><use href="#i-clock"/></svg><b id="bTimer">15:00</b></span><button type="button" class="x" id="bkX" aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button></div>
+<div class="bk-body"><div class="bk-main" id="bkMain"></div><aside class="bk-side" id="bkSide"></aside></div>
+<div class="bk-foot" id="bkFoot"></div></dialog>
+<dialog id="doc"><div class="in"><h3 id="dTitle"></h3><p id="dText"></p><div class="acts"><button class="go" id="dClose" type="button">Понятно</button></div></div></dialog>
+
+
+<datalist id="cities"></datalist>
+<script>
+function tkAuth(){var u='',k='';try{u=JSON.parse(localStorage.getItem('mis_s'))||''}catch(e){}if(u)k=localStorage.getItem('mis_auth_'+u)||localStorage.getItem('mis_auth_'+String(u).toLowerCase())||'';return u&&k?{'x-ev-user':u,'x-ev-token':k}:{}}
+/* Рейсы приходят с сервера (/api/flights). Добавляются они в кабинете перевозчика: /admin */
+let F=[],P={},CITIES=[],applied=false;
+function applyFlights(list){
+  F=list;P=Object.fromEntries(F.map(f=>[f.id,f.p]));
+  CITIES=[...new Set(F.flatMap(f=>[f.a,f.b]))].sort((x,y)=>x.localeCompare(y,'ru'));
+  $('cities').innerHTML=CITIES.map(c=>`<option value="${esc(c)}">`).join('');
+  const tk=document.querySelector('.tick div'),w=CITIES.map(c=>c.toUpperCase()).join(' ✦ ')+' ✦ ';
+  if(tk&&CITIES.length){const r=Math.max(2,Math.ceil(1800/(w.length*10))+1);tk.innerHTML='<span>'+w.repeat(r)+'</span><span>'+w.repeat(r)+'</span>'}
+  render(!applied);applied=true}
+async function loadFlights(){
+  try{const r=await fetch('/api/tk/flights',{cache:'no-store'});if(!r.ok)throw new Error();applyFlights(await r.json())}
+  catch(e){if(!applied)$('list').innerHTML='<div class="empty">Не удалось загрузить рейсы. Обновите страницу чуть позже.</div>'}}
+const DOCS={
+privacy:['Политика конфиденциальности','Здесь размещается политика обработки персональных данных ООО «Звезда» в соответствии с 152-ФЗ: какие данные мы собираем, зачем, как долго храним и как отозвать согласие. Шаблон — замените актуальным текстом документа.'],
+terms:['Пользовательское соглашение','Здесь размещаются правила пользования сайтом: права и обязанности сторон, ответственность, порядок разрешения споров. Шаблон — замените актуальным текстом документа.'],
+offer:['Публичная оферта','Здесь размещаются условия оказания услуг по подбору и оформлению билетов, порядок оплаты, возврата и обмена. Шаблон — замените актуальным текстом документа.'],
+cookies:['Файлы cookie','Мы используем cookie и локальное хранилище браузера, чтобы запоминать ваши избранные рейсы и последние поиски. Вы можете очистить их в настройках браузера в любой момент.']};
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=iso(new Date());
+const dur=m=>String(Math.floor(m/60)).padStart(2,'0')+'ч '+String(m%60).padStart(2,'0')+' мин.';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>s.trim().toLowerCase().replace(/ё/g,'е');
+const plural=(n,w)=>{const a=n%100,b=n%10;return n+' '+(a>10&&a<20?w[2]:b===1?w[0]:b>1&&b<5?w[1]:w[2])};
+const fmtDate=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00');return isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})};
+const PLANE='<svg viewBox="0 0 24 24"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>';
+let type='plane',favOnly=false,cur=null,pax=1;
+let favs=store.get('stars_favs',[]);favs=Array.isArray(favs)?favs.filter(Number.isInteger):[];
+let recent=store.get('stars_recent',[]);recent=Array.isArray(recent)?recent.filter(x=>x&&typeof x.f==='string'&&typeof x.t==='string'):[];
+
+function toast(m){const t=$('toast'),h=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(t.parentNode!==h)h.appendChild(t);t.textContent=m;t.classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>t.classList.remove('show'),3400)}
+function openDlg(d){if(d.open)return;typeof d.showModal==='function'?d.showModal():d.setAttribute('open','')}
+function closeDlg(d){typeof d.close==='function'?d.close():d.removeAttribute('open')}
+['buy','doc'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))closeDlg($(id))}));
+$('dClose').onclick=()=>closeDlg($('doc'));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(!b||!DOCS[b.dataset.doc])return;$('dTitle').textContent=DOCS[b.dataset.doc][0];$('dText').textContent=DOCS[b.dataset.doc][1];openDlg($('doc'))});
+
+function render(anim=true){
+  const from=norm($('from').value),to=norm($('to').value),disc=$('disc').checked;
+  const sorters={rec:()=>0,dep:(x,y)=>x.d.localeCompare(y.d),dur:(x,y)=>x.m-y.m};
+  const r=F.filter(f=>f.t===type&&(!from||norm(f.a).includes(from))&&(!to||norm(f.b).includes(to))&&(!disc||f.s)&&(!favOnly||favs.includes(f.id))).sort(sorters[$('sort').value]||sorters.rec);
+  $('count').textContent=r.length?'Найдено: '+plural(r.length,['рейс','рейса','рейсов']):'';
+  $('favBtn').textContent='♥ Избранное ('+favs.length+')';
+  $('favBtn').setAttribute('aria-pressed',String(favOnly));
+  if(!r.length){$('list').innerHTML='<div class="empty"><span class="ebag">'+ic('bag')+'</span>'+(favOnly?'В избранном пока пусто — нажмите ♡ на понравившемся рейсе.':'Тут пока пусто. Попробуйте другой вид транспорта<br>или очистите поля — мы покажем всё, что есть.')+'</div>';return}
+  const dt=fmtDate($('dep').value);
+  $('list').innerHTML=r.map((f,i)=>{const fv=favs.includes(f.id);return `<article class="card t-${f.t}" style="${anim?'animation-delay:'+i*70+'ms':'animation:none'}"><div class="info"><div><h3>${esc(f.a)}-${esc(f.b)}</h3><div class="meta"><span>${ic('clock')} ${f.d}-${f.e}</span><span>Путь всего: ${dur(f.m)}</span><span class="pr">${ic('tag')} от ${rub(price(f))}</span>${dt?'<span>Вылет: '+dt+'</span>':''}</div></div>${f.s?`<div class="tag ${f.s==='Вау-скидка!'?'pop':''}">${esc(f.s)}</div>`:'<div></div>'}</div><div class="side"><button type="button" class="chip fav" data-fav="${f.id}" aria-pressed="${fv}">${fv?'♥ В избранном':'♡ В избранное'}</button><button type="button" class="buy" data-buy="${f.id}" ${f.open?'':'disabled'}>${f.open?'Оформить<br>билет':'Регистрация<br>закрыта'}${PLANE}</button></div></article>`}).join('')}
+
+function setType(t){type=t;document.querySelectorAll('#tr button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}
+$('tr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setType(b.dataset.t);render()}});
+$('list').addEventListener('click',e=>{
+  const fb=e.target.closest('[data-fav]');
+  if(fb){const id=+fb.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):favs.concat(id);store.set('stars_favs',favs);render(false);return}
+  const bb=e.target.closest('[data-buy]');if(bb)openBuy(+bb.dataset.buy)});
+$('myBtn').onclick=async function(){try{const r=await fetch('/api/tk/my',{headers:tkAuth()});if(!r.ok)throw 0;const d=await r.json();$('dTitle').textContent='Мои билеты';$('dText').style.whiteSpace='pre-line';$('dText').textContent=d.tickets.length?d.tickets.map(function(x){return x.code+' · '+x.first+' '+x.last+'\n'+x.a+' → '+x.b+', '+x.date.split('-').reverse().join('.')+' '+x.d+(x.seat?' · место '+x.seat:'')}).join('\n\n'):'Билетов пока нет.';openDlg($('doc'))}catch(e){toast('Войдите в аккаунт, чтобы увидеть свои билеты')}};
+$('favBtn').onclick=()=>{favOnly=!favOnly;render()};
+$('from').oninput=$('to').oninput=()=>render();
+$('sort').onchange=$('disc').onchange=()=>render();
+$('dep').onchange=()=>{$('arr').min=$('dep').value||today;if($('arr').value&&$('dep').value&&$('arr').value<$('dep').value)$('arr').value=$('dep').value;render(false)};
+$('egypt').onclick=()=>{$('to').value='Каир';$('to').focus();render();toast('Каир — отличный выбор. Там сейчас тепло')};
+$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;render();toast('Поменяли направление местами ⇄')};
+$('reset').onclick=()=>{$('form').reset();$('sort').value='rec';$('disc').checked=false;favOnly=false;$('arr').min=today;render();toast('Всё сбросили — начнём с чистого листа')};
+function drawRecent(){$('recent').innerHTML=recent.length?'<span>Недавно искали:</span>'+recent.map((x,i)=>`<button type="button" class="chip" data-i="${i}">${esc(x.f||'Любой')} → ${esc(x.t||'Любой')}</button>`).join(''):''}
+$('recent').addEventListener('click',e=>{const b=e.target.closest('[data-i]');const x=b&&recent[+b.dataset.i];if(x){$('from').value=x.f;$('to').value=x.t;render()}});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();const dv=$('dep').value,av=$('arr').value;
+  if(dv&&dv<today){toast('Эта дата уже прошла — выберите другую');return}
+  if(dv&&av&&av<dv){toast('Кажется, прилёт раньше вылета — поправим даты?');return}
+  const f=$('from').value.trim(),t=$('to').value.trim();
+  if(f||t){recent=[{f,t}].concat(recent.filter(x=>!(x.f===f&&x.t===t))).slice(0,4);store.set('stars_recent',recent);drawRecent()}
+  render();$('list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+
+const CL={plane:['Эконом','Комфорт','Бизнес'],train:['Сидячий','Купе','СВ'],bus:['Стандарт','Комфорт','Люкс'],car:['Стандарт','Комфорт','Бизнес']};
+const MUL=[1,1.6,2.8],INC=[['carry'],['carry','bag','meal'],['carry','bag','meal','prio','flex']];
+const PROMO={STARS10:f=>f*.1,ZVEZDA:f=>f>=5000?1000:0};
+const EX=[['bag','bag','Дополнительный багаж 23 кг',2400,'plane,bus'],['meal','meal','Горячее питание',590,'plane,train'],['ins','shield','Страховка путешественника',390,'plane,train,bus,car'],['prio','bolt','Приоритетная посадка',450,'plane'],['wifi','wifi','Wi-Fi на борту',300,'plane'],['flex','refresh','Гибкий возврат (8% от тарифа)',0,'plane,train,bus,car']];
+const LAY={plane:{rows:22,cols:'ABC DEF'},train:{rows:16,cols:'AB CD'},bus:{rows:12,cols:'AB CD'},car:{rows:2}};
+const TN={a:'Взрослый',c:'Ребёнок 2–11 лет',i:'Младенец до 2 лет'};
+const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+const ic=n=>'<svg class="ico" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
+const dsc=f=>{if(f.s==='Вау-скидка!')return .07;const m=f.s.match(/(\d{1,2})\s*%/);return m?+m[1]/100:0};
+const price=f=>P[f.id]*(1-dsc(f));
+let B=null,bt=null;
+const types=()=>B.people.map(p=>p.t);
+const seatable=()=>types().map((t,i)=>t==='i'?-1:i).filter(i=>i>=0);
+function sync(){const T=types(),c=x=>T.filter(y=>y===x).length;B.n={a:c('a'),c:c('c'),i:c('i')};B.seats=T.map((t,i)=>t==='i'?null:(B.seats[i]||null));if(T[B.cur]===undefined||T[B.cur]==='i')B.cur=Math.max(0,T.findIndex(x=>x!=='i'));const np=B.n.a+B.n.c;B.ex.bag=Math.min(B.ex.bag,np);B.ex.meal=Math.min(B.ex.meal,np)}
+function fee(t,s,k){const r=parseInt(s),c=s.slice(-1);if(t==='plane')return r<=3?(k?0:1500):(r===12||r===13)?900:0;if(t==='train')return 'AD'.includes(c)?200:0;if(t==='bus')return r<=2?300:0;return r===1?300:0}
+function isTaken(s){return !!(B&&B.taken&&B.taken.has(s))}
+async function loadTaken(cur,quiet){try{const r=await fetch('/api/tk/seats?flight='+cur.f.id+'&date='+cur.date,{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error();cur.taken=new Set(d.taken||[])}catch(e){if(!cur.taken)cur.taken=new Set()}cur.seats=cur.seats.map(x=>x&&cur.taken.has(x)?null:x)}
+function allSeats(){const t=B.f.t,o=[];for(let r=1;r<=LAY[t].rows;r++)for(const c of (t==='car'?(r===1?'A':'ABC'):LAY[t].cols.replace(' ','')))o.push(r+c);return o}
+function calc(){const f=B.f,t=f.t,k=B.k,n=B.n,np=n.a+n.c,L=[];
+  const raw=P[f.id]*MUL[k]*(n.a+.75*n.c+.1*n.i);
+  const dd=Math.round((new Date(B.date+'T00:00:00')-new Date(today+'T00:00:00'))/864e5),dyn=dd<3?.25:dd<14?.1:dd>30?-.05:0;
+  let fare=raw*(1+dyn);L.push(['ticket','Тариф «'+CL[t][k]+'»: '+plural(np+n.i,['пассажир','пассажира','пассажиров']),raw]);
+  if(dyn)L.push(['calendar',dyn>0?'Надбавка за близкую дату':'Скидка за раннее бронирование',raw*dyn]);
+  const a=fare*dsc(f);if(a){L.push(['tag','Акция рейса',-a]);fare-=a}
+  const pr=PROMO[B.promo];if(pr){const v=pr(fare);if(v){L.push(['tag','Промокод '+B.promo,-v]);fare-=v}}
+  const sf=B.seats.reduce((x,s)=>x+(s?fee(t,s,k):0),0);if(sf)L.push(['seat','Платные места',sf]);
+  if(t==='plane')L.push(['plane','Топливный сбор',1250*np]);
+  L.push(['info','Сервисный сбор 4%',fare*.04]);
+  EX.forEach(([key,icn,name,u,av])=>{const v=B.ex[key];if(!v||INC[k].includes(key)||!av.includes(t))return;L.push([icn,name,key==='flex'?fare*.08:u*(key==='bag'||key==='meal'?v:key==='ins'?np+n.i:np)])});
+  const sub=L.reduce((x,l)=>x+l[2],0),fz=Math.max(190,Math.round(sub*.1/10)*10);if(B.freeze)L.push(['lock','Заморозка цены на 3 дня',fz]);return {L,fz,total:Math.max(0,L.reduce((x,l)=>x+l[2],0))}}
+function side(){const {L,total,fz}=calc(),ss=B.seats.filter(Boolean);
+  $('bkSide').innerHTML=`<ul class="lns nb">${L.map(l=>`<li class="${l[2]<0?'neg':''}">${ic(l[0])}<span>${l[1]}</span><b>${l[2]<0?'−':''}${rub(Math.abs(l[2]))}</b></li>`).join('')}</ul><div class="sum"><span>Итого (RUB)</span><span>${rub(total)}</span></div><div class="fine">Включает все налоги, сборы и сервисные сборы ЕЦПРБ. Сервисные сборы рассчитываются для каждого пассажира и не подлежат возврату.</div>${ss.length?`<div class="mut">${ic('seat')} Места: ${ss.join(', ')}</div>`:''}<div class="frz"><b>Нужно больше времени на решение?</b><div>Мы зафиксируем цену этого билета на 3 дня, а вы сможете оплатить её, когда будете готовы завершить бронирование. Если цена снизится, вы заплатите более низкую.</div><button type="button" data-act="freeze">${ic('lock')} ${B.freeze?'Цена заморожена · отменить':'Заморозить цену за '+rub(fz)}</button></div>`}
+function foot(){const {total}=calc(),s=B.step;
+  $('bkFoot').innerHTML=s===5?`<div class="tot">Оплачено<small>${rub(total)}</small></div><button class="go" data-act="done">Закрыть</button>`:`${s>1?'<button class="chip" data-act="back">← Назад</button>':''}<div class="tot">${rub(total)}<small>${B.promo?'Промокод применён · ':''}за всех пассажиров</small></div><button class="go" data-act="next">${['Далее: тариф','Далее: места','Далее: оплата','Оплатить '+rub(total)][s-1]} ${ic(s===4?'lock':'arrow')}</button>`}
+function draw(){if(!B)return;sync();const m=$('bkMain'),y=m.scrollTop;m.innerHTML=[s2,s1,s3,s4,s5][B.step-1]();m.scrollTop=y;side();foot();
+  $('bkSteps').innerHTML=['Поиск','Пассажиры','Тариф','Места','Оплата'].map((n,i)=>`<li class="${i<B.step?'ok':i===B.step?'on':''}"><i>${i<B.step?ic('check'):i+1}</i><span>${n}</span></li>`).join('')}
+function go(n){B.step=n;draw();if(n===5)confetti();$('bkMain').scrollTop=0;document.querySelector('#buy .bk-body').scrollTop=0}
+const AP={'Москва':'SVO','Санкт-Петербург':'LED','Казань':'KZN','Сочи':'AER','Екатеринбург':'SVX','Каир':'CAI','Стамбул':'IST','Дубай':'DXB'};
+const STN={plane:'Аэропорт',train:'Вокзал',bus:'Автовокзал',car:'Центр города'},CAR={plane:'РБ Авиа',train:'РБ Поезд',bus:'РБ Автобус',car:'РБ Такси'};
+const MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const TLONG={a:'Взрослый (старше 11 лет)',c:'Ребёнок (2–11 лет)',i:'Младенец (до 2 лет)'};
+const newP=t=>({t,first:'',last:'',sex:'',bd:'',bm:'',by:''});
+const fmtShort=(v,add)=>{const d=new Date(v+'T00:00:00');d.setDate(d.getDate()+add);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})};
+async function shareLink(){try{await navigator.clipboard.writeText(location.href);toast('Ссылка скопирована')}catch(e){toast('Не удалось скопировать — возьмите ссылку из адресной строки')}}
+function s1(){const f=B.f;return `<h2>Выбор тарифа</h2><p class="sub">Цена зависит от даты: чем ближе поездка, тем она выше. Пассажиров: ${B.people.length}.</p><div class="clsw">${CL[f.t].map((nm,k)=>`<button type="button" class="cls ${B.k===k?'on':''}" data-act="cls" data-k="${k}"><b>${nm}</b><span class="pp">${rub(price(f)*MUL[k])}</span><span style="color:#999;font-size:12px">за взрослого, до сборов</span><ul>${[['carry','Ручная кладь 10 кг'],['bag','Багаж 23 кг'],['meal','Питание'],['prio','Приоритетная посадка'],['flex','Бесплатный возврат']].map(([q,l])=>{const y=INC[k].includes(q);return `<li class="${y?'':'no'}">${ic(y?'check':'x')} ${l}</li>`}).join('')}</ul></button>`).join('')}</div>`}
+function fld(i,k,l,v,type,pre,ph){const e=B.err&&B.err[pre!==undefined?pre:i+k];return `<div class="f"><label for="b-${i}-${k}">${l}</label><input id="b-${i}-${k}" ${pre!==undefined?`data-c="${k}"`:`data-p="${i}" data-k="${k}"`} type="${type||'text'}" value="${esc(v)}" placeholder="${ph||''}" class="${e?'bad':''}" autocomplete="off">${e?`<small class="er">${e}</small>`:''}</div>`}
+function sel(i,k,l,opts,v){const e=B.err&&B.err[i+k];return `<div class="f"><label for="b-${i}-${k}">${l}</label><select id="b-${i}-${k}" data-p="${i}" data-k="${k}" class="${e?'bad':''}"><option value="">Выбрать</option>${opts.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${e?`<small class="er">${e}</small>`:''}</div>`}
+function s2(){const f=B.f,t=f.t,dm=f.d.split(':').map(Number),off=Math.floor((dm[0]*60+dm[1]+f.m)/1440),fv=favs.includes(f.id);
+  const place=c=>`<b>${esc(c)}${t==='plane'&&AP[c]?' · '+AP[c]:''}</b><small>${STN[t]}</small>`;
+  return `<h1 class="rtt">${esc(f.a)} ${ic('arrow')} ${esc(f.b)}</h1>
+<div class="box"><div class="ovh"><b>Обзор поездки</b><span class="prt"><button type="button" class="ib" data-act="share" aria-label="Поделиться">${ic('share')}</button><button type="button" class="ib" data-act="fav" aria-pressed="${fv}" aria-label="В избранное">${ic('heart')}</button></span></div>
+<div class="f" style="max-width:240px"><label for="bkDate">${ic('calendar')} Дата поездки</label><input type="date" id="bkDate" min="${today}" value="${B.date}"></div>
+<div class="tl"><div class="rw"><div class="tt"><b>${f.d}</b><small>${fmtShort(B.date,0)}</small></div><i class="dot"></i><div class="pl2">${place(f.a)}</div></div><div class="rw mid"><div class="tt"><small>${dur(f.m)}</small></div><i class="ln2">${ic('plane')}</i><div class="pl2"><span class="carr"><i>★</i>${CAR[t]}</span></div></div><div class="rw"><div class="tt"><b>${f.e}</b><small>${fmtShort(B.date,off)}</small></div><i class="dot"></i><div class="pl2">${place(f.b)}</div></div></div></div>`+
+  B.people.map((p,i)=>{const eb=B.err&&B.err[i+'birth']?'bad':'';return `<div class="box"><div class="ovh"><b>${i?'Пассажир '+(i+1):'Главный пассажир'}</b><span class="prt"><select id="b-${i}-t" data-p="${i}" data-k="t" aria-label="Тип пассажира">${Object.keys(TLONG).map(k=>`<option value="${k}" ${p.t===k?'selected':''}>${TLONG[k]}</option>`).join('')}</select>${i?`<button type="button" class="ib" data-act="delp" data-i="${i}" aria-label="Удалить пассажира">${ic('x')}</button>`:''}</span></div>
+${i===0?`<div class="note">${ic('info')}<span>Чтобы избежать трудностей при посадке, укажите имя и фамилию в точности, как они написаны в паспорте (удостоверении личности).</span></div>`:''}
+<div class="g2">${fld(i,'first','Имя',p.first,'text',undefined,'Например: Иван')}${fld(i,'last','Фамилия',p.last,'text',undefined,'Например: Петров')}${sel(i,'sex','Пол',[['m','Мужской'],['f','Женский']],p.sex)}
+<div class="f"><label for="b-${i}-bd">Дата рождения</label><div class="dob"><input id="b-${i}-bd" data-p="${i}" data-k="bd" inputmode="numeric" maxlength="2" placeholder="ДД" value="${esc(p.bd)}" class="${eb}"><select data-p="${i}" data-k="bm" aria-label="Месяц" class="${eb}"><option value="">Месяц</option>${MON.map((m,j)=>`<option value="${j+1}" ${+p.bm===j+1?'selected':''}>${m}</option>`).join('')}</select><input data-p="${i}" data-k="by" inputmode="numeric" maxlength="4" placeholder="ГГГГ" aria-label="Год" value="${esc(p.by)}" class="${eb}"></div>${eb?`<small class="er">${B.err[i+'birth']}</small>`:''}</div>
+</div></div>`}).join('')+
+  `<div class="box addp"><b>С вами едет кто-то ещё?</b><button type="button" class="wbtn" data-act="addp" ${B.people.length>=9?'disabled':''}>${ic('plus')} Добавить пассажира</button></div><div class="box"><div class="ovh"><b>Контакты для билетов</b></div><div class="g2">${fld(0,'email','Электронная почта',B.contact.email,'email','email','name@mail.ru')}</div></div>`}
+function s3(){const t=B.f.t,T=types(),k=B.k,need=seatable().length,got=B.seats.filter(Boolean).length,pd=B.seats.reduce((x,q)=>x+(q?fee(t,q,k):0),0);
+  const NOTE={plane:'Ряды 1–3: больше места для ног ('+(k?'бесплатно в вашем тарифе':'+1 500 ₽')+'). Ряды 12–13 у аварийного выхода: +900 ₽. Остальные места бесплатные.',train:'Места у окна (A и D): +200 ₽. Остальные бесплатные.',bus:'Первые два ряда: +300 ₽. Остальные бесплатные.',car:'Место рядом с водителем: +300 ₽. Задний ряд бесплатный.'}[t];
+  const cols=r=>t==='car'?(r===1?'A':'ABC'):LAY[t].cols;let h='';
+  for(let r=1;r<=LAY[t].rows;r++){h+='<div class="srow">'+[...cols(r)].map(c=>{if(c===' ')return `<i class="aisle">${r}</i>`;const id=r+c,tk=isTaken(id),who=B.seats.indexOf(id),f=fee(t,id,k),lb=tk?'занято':f?rub(f):'бесплатно';return `<button type="button" class="seat ${who>=0?'sel':''} ${f?'pd':''}" data-act="seat" data-s="${id}" ${tk?'disabled':''} aria-label="Место ${id}, ${lb}" title="${id} · ${lb}">${who>=0?who+1:c}</button>`}).join('')+'</div>'}
+  return `<h2>Выбор мест</h2><div class="seatgrid"><div class="seatinfo"><p class="sub" style="margin:0">Выберите пассажира, затем место на схеме справа. Не успеете — мы назначим места сами.</p><div class="plist">${seatable().map(i=>`<button type="button" class="pl ${B.cur===i?'on':''}" data-act="who" data-i="${i}">${ic('user')}<span><b>${esc((B.people[i].first+' '+B.people[i].last).trim()||'Пассажир '+(i+1))}</b><small>${TLONG[T[i]]}</small></span><em>${B.seats[i]||'—'}</em></button>`).join('')}</div>
+<div class="box"><div class="xr">${ic('info')}<div>Как устроены цены<small>${NOTE}</small></div></div><div class="xr">${ic('seat')}<div>Выбрано ${got} из ${need}<small>${pd?'Доплата за места: '+rub(pd):'Без доплаты'}</small></div></div></div>
+<div class="tabs"><button type="button" class="chip" data-act="auto">${ic('bolt')} Выбрать автоматически</button><button type="button" class="chip" data-act="clear">Сбросить</button></div></div>
+<div class="planebox"><div class="lgd"><span><i></i>Свободно</span><span><i class="p"></i>Платное</span><span><i class="a"></i>Выбрано</span><span><i class="t"></i>Занято</span></div><div class="cap">Нос ↑</div><div class="veh ${t==='plane'?'':'o'}">${h}</div><div class="cap">Хвост ↓</div></div></div>`}
+function s4(){const k=B.k,t=B.f.t,np=B.n.a+B.n.c;
+  return `<h2>Услуги и оплата</h2><div class="box">${EX.filter(x=>x[4].includes(t)).map(([key,icn,name,u])=>{const inc=INC[k].includes(key),v=B.ex[key],q=key==='bag'||key==='meal';return `<div class="xr">${ic(icn)}<div>${name}<small>${inc?'Входит в ваш тариф':u?rub(u)+(q?' за единицу':' за пассажира'):'Возврат без удержаний'}</small></div>${inc?'<span class="badge">Включено</span>':q?`<div class="step"><button type="button" class="chip" data-act="ex" data-k="${key}" data-d="-1">−</button><b>${v}</b><button type="button" class="chip" data-act="ex" data-k="${key}" data-d="1">+</button></div>`:`<button type="button" class="sw" data-act="ex" data-k="${key}" aria-pressed="${!!v}" aria-label="${name}"></button>`}</div>`}).join('')}</div>
+<div class="box"><div class="pt">${ic('tag')} Промокод</div><div class="prow"><input id="bkPromo" placeholder="Например, STARS10" value="${esc(B.promo)}" maxlength="20"><button type="button" class="chip" data-act="promo">Применить</button></div></div>
+<div class="box"><div class="pt">${ic('card')} Способ оплаты</div><div class="tabs">${[['card','Банковская карта'],['sbp','СБП'],['part','Рассрочка 4 платежа']].map(([q,l])=>`<button type="button" class="opt" data-act="pay" data-k="${q}" aria-pressed="${B.pay===q}">${l}</button>`).join('')}</div>${B.pay==='part'?`<div class="mut">${ic('info')} 4 платежа по ${rub(calc().total/4)}</div>`:''}</div>
+<label class="ckl" style="display:flex;gap:8px;align-items:flex-start;font-weight:500"><input type="checkbox" id="bkAgree" ${B.agree?'checked':''}><span>Согласен с <button type="button" class="lnk" data-doc="offer">офертой</button> и <button type="button" class="lnk" data-doc="privacy">обработкой персональных данных</button></span></label>`}
+function qr(seed){let h=0;for(const ch of seed)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;let o='';for(let y=0;y<13;y++)for(let x=0;x<13;x++){h=(Math.imul(h,1103515245)+12345)>>>0;if(h>>>28&1)o+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return `<svg viewBox="0 0 13 13" class="qr" aria-hidden="true">${o}</svg>`}
+function s5(){const f=B.f,T=types();return `<div class="okh">${ic('check')} Бронь оформлена!</div><div class="mut">${ic('info')} Сохраните коды билетов: они понадобятся при посадке.</div>`+B.people.map((p,i)=>`<div class="tk"><div class="l"><div class="big">${esc(f.a)} ${ic('arrow')} ${esc(f.b)}</div><div class="row"><span><small>Пассажир</small>${esc((p.last+' '+p.first).toUpperCase())}</span><span><small>Дата</small>${fmtDate(B.date)}</span><span><small>Вылет → прилёт</small>${f.d} → ${f.e}</span><span><small>Класс</small>${CL[f.t][B.k]}</span><span><small>Место</small>${T[i]==='i'?'на руках':B.seats[i]||'—'}</span></div></div><div class="r">${qr(B.codes[i]||String(i))}<span class="pnr" style="font-size:15px;letter-spacing:1px;color:#111">${esc(B.codes[i]||'')}</span></div></div>`).join('')}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=document.createElement('div'),k=['#1a73c9','#52a8d9','#2e8b57','#e0a93b','#e0446a'];c.className='conf';c.setAttribute('aria-hidden','true');for(let i=0;i<70;i++){const p=document.createElement('i');p.style.cssText='left:'+Math.random()*100+'%;background:'+k[i%5]+';animation-delay:'+Math.random()*.8+'s;animation-duration:'+(2.2+Math.random()*1.6)+'s';c.appendChild(p)}$('buy').appendChild(c);setTimeout(()=>c.remove(),4600)}
+function endBk(){clearInterval(bt);B=null}
+function closeBk(){closeDlg($('buy'));endBk()}
+function tick(){if(!B)return;if(B.freeze&&!B.done){$('bTimer').textContent='3 дн.';return}const s=Math.max(0,Math.round((B.dl-Date.now())/1000));$('bTimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(!s&&!B.done){closeBk();toast('Время удержания мест истекло — начните оформление заново')}}
+function openBuy(id){if(!tkAuth()['x-ev-token']){toast('Чтобы купить билет, войдите в аккаунт и подтвердите вход через Telegram');return}const f=F.find(x=>x.id===id);if(!f)return;
+  B={f,date:$('dep').value>=today&&$('dep').value?$('dep').value:iso(new Date(Date.now()+7*864e5)),k:0,people:[newP('a')],n:{a:1,c:0,i:0},seats:[],cur:0,ex:{bag:0,meal:0,ins:0,prio:0,wifi:0,flex:0},contact:{email:''},err:null,promo:'',pay:'card',agree:false,freeze:false,step:1,done:false,dl:Date.now()+15*60000};
+  openDlg($('buy'));clearInterval(bt);bt=setInterval(tick,1000);tick();go(1)}
+function bdOk(p){const d=+p.bd,m=+p.bm,y=+p.by;if(!d||!m||!(y>1900))return '';const dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d?y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):''}
+function val2(){const E={},T=types(),dep=new Date(B.date+'T00:00:00'),nm=/^[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё\- ]+$/;
+  B.people.forEach((p,i)=>{if(!nm.test(p.first.trim()))E[i+'first']='Укажите имя';if(!nm.test(p.last.trim()))E[i+'last']='Укажите фамилию';if(!p.sex)E[i+'sex']='Выберите пол';
+    p.birth=bdOk(p);const bd=new Date(p.birth+'T00:00:00');if(!p.birth||bd>dep)E[i+'birth']='Проверьте дату рождения';else{let a=dep.getFullYear()-bd.getFullYear();if(dep<new Date(dep.getFullYear(),bd.getMonth(),bd.getDate()))a--;if(!(T[i]==='a'?a>=12:T[i]==='c'?a>=2&&a<12:a<2))E[i+'birth']='Возраст не подходит: '+TN[T[i]].toLowerCase()}
+  });
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(B.contact.email.trim()))E.email='Проверьте адрес почты';
+  B.err=E;return !Object.keys(E).length}
+function autoSeats(){const used=new Set(B.seats.filter(Boolean)),free=allSeats().filter(x=>!isTaken(x));seatable().forEach(i=>{if(B.seats[i])return;const l=free.filter(x=>!used.has(x)),s=l.find(x=>!fee(B.f.t,x,B.k))||l[0];if(s){B.seats[i]=s;used.add(s)}})}
+function pick(s){const i=B.cur;if(B.seats[i]===s)B.seats[i]=null;else if(B.seats.includes(s))toast('Это место уже выбрал другой пассажир');else{B.seats[i]=s;const nx=seatable().find(j=>!B.seats[j]);if(nx!==undefined)B.cur=nx}draw()}
+function next(){const s=B.step;
+  if(s===1){if(!val2()){draw();const el=$('bkMain').querySelector('.bad');if(el)el.focus();toast('Проверьте выделенные поля');return}B.err=null;go(2)}
+  else if(s===2){const cur=B;loadTaken(cur).then(()=>{if(B===cur&&B.step===2&&!B.done)go(3)})}
+  else if(s===3){if(seatable().some(i=>!B.seats[i])){autoSeats();toast('Свободные места назначили автоматически')}go(4)}
+  else if(s===4){if(!B.agree){toast('Отметьте согласие с офертой и обработкой данных');return}
+    const cur=B;B.done=true;$('bkMain').innerHTML='<div class="proc"><span class="spin"></span>Оформляем билеты…</div>';bookNow(cur)}}
+async function bookNow(cur){
+  try{
+    const T=cur.people.map(p=>p.t),r=await fetch('/api/tk/book',{method:'POST',headers:Object.assign({'content-type':'application/json'},tkAuth()),body:JSON.stringify({flight:cur.f.id,date:cur.date,passengers:cur.people.map((p,i)=>({first:p.first.trim(),last:p.last.trim(),seat:T[i]==='i'?'на руках':(cur.seats[i]||'')}))})});
+    const d=await r.json().catch(()=>({}));if(B!==cur)return;
+    if(!r.ok||!d.tickets){const er=new Error(d.error||'Не удалось оформить билеты');er.taken=d.taken;throw er}
+    cur.codes=d.tickets.map(t=>t.code);clearInterval(bt);$('bTimer').textContent='—';go(5)
+  }catch(e){if(B!==cur)return;cur.done=false;if(e.taken){cur.taken=new Set(e.taken);cur.seats=cur.seats.map(x=>x&&cur.taken.has(x)?null:x);go(3);toast(e.message);return}go(4);toast(e.message||'Не удалось оформить билеты. Проверьте соединение и повторите.')}}
+const onAct=e=>{const b=e.target.closest('[data-act]');if(!b||!B||B.done)return;const a=b.dataset.act;
+  if(a==='cls'){B.k=+b.dataset.k;B.seats=[]}
+  else if(a==='addp'){if(B.people.length>=9)return;B.people.push(newP('a'));B.seats=[];B.err=null}
+  else if(a==='delp'){const i=+b.dataset.i,r=B.people.filter((_,j)=>j!==i),ad=r.filter(x=>x.t==='a').length;if(!ad||r.filter(x=>x.t==='i').length>ad){toast('На каждого младенца нужен взрослый');return}B.people=r;B.seats=[];B.err=null;B.cur=0}
+  else if(a==='freeze'){B.freeze=!B.freeze;toast(B.freeze?'Цена заморожена на 3 дня':'Заморозка отменена')}
+  else if(a==='fav'){const id=B.f.id;favs=favs.includes(id)?favs.filter(x=>x!==id):favs.concat(id);store.set('stars_favs',favs);render(false)}
+  else if(a==='share'){shareLink();return}
+  else if(a==='seat')return pick(b.dataset.s);
+  else if(a==='who')B.cur=+b.dataset.i;
+  else if(a==='auto')autoSeats();
+  else if(a==='clear')B.seats=B.seats.map(()=>null);
+  else if(a==='ex'){const q=b.dataset.k;B.ex[q]=b.dataset.d?Math.max(0,Math.min(B.n.a+B.n.c,B.ex[q]+ +b.dataset.d)):(B.ex[q]?0:1)}
+  else if(a==='promo'){const c=$('bkPromo').value.trim().toUpperCase();if(!c||PROMO[c]){B.promo=c;toast(c?'Промокод применён':'Промокод убран')}else toast('Такого промокода нет. Попробуйте STARS10')}
+  else if(a==='pay')B.pay=b.dataset.k;
+  draw()};
+$('bkMain').addEventListener('click',onAct);$('bkSide').addEventListener('click',onAct);
+$('bkMain').addEventListener('input',e=>{if(!B)return;const t=e.target;if(t.dataset.p!==undefined&&t.dataset.k&&t.dataset.k!=='t')B.people[+t.dataset.p][t.dataset.k]=t.value;else if(t.dataset.c)B.contact[t.dataset.c]=t.value});
+$('bkMain').addEventListener('change',e=>{if(!B)return;const t=e.target;
+  if(t.id==='bkDate'){if(t.value&&t.value>=today){B.date=t.value;B.seats=[];draw()}else{toast('Выберите дату не раньше сегодняшней');t.value=B.date}}
+  else if(t.id==='bkAgree')B.agree=t.checked;
+  else if(t.dataset.k==='t'&&t.dataset.p!==undefined){const p=B.people[+t.dataset.p],old=p.t;p.t=t.value;const ad=B.people.filter(x=>x.t==='a').length;if(!ad||B.people.filter(x=>x.t==='i').length>ad){p.t=old;toast('На каждого младенца нужен взрослый')}else B.seats=[];draw()}});
+$('bkFoot').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!B)return;const a=b.dataset.act;if(a==='back'&&B.step>1&&!B.done)go(B.step-1);else if(a==='next'&&!B.done)next();else if(a==='done')closeBk()});
+$('bkX').onclick=closeBk;
+$('buy').addEventListener('close',endBk);
+$('buy').addEventListener('cancel',e=>{if(B&&B.step>1&&B.step<5){e.preventDefault();toast('Закройте окно крестиком: введённые данные не сохранятся')}});
+if(!store.get('stars_cookie',false)){$('cookie').hidden=false;document.body.classList.add('ck')}
+$('ckOk').onclick=()=>{store.set('stars_cookie',true);$('cookie').hidden=true;document.body.classList.remove('ck')};
+
+const hr=new Date().getHours();
+$('hello').innerHTML='<b>'+(hr<5?'Не спится? Самое время мечтать о море.':hr<12?'Доброе утро!':hr<18?'Добрый день!':'Добрый вечер!')+'</b> Куда отправимся на этот раз?';
+$('dep').min=today;$('arr').min=today;$('yr').textContent=new Date().getFullYear();
+(()=>{let i=0;setInterval(()=>{const w=[...new Set(F.map(f=>f.b))];if(w.length&&document.activeElement!==$('to')&&!$('to').value)$('to').placeholder='Например, '+w[++i%w.length]},2600)})();
+$('list').innerHTML='<div class="empty">Загружаем рейсы…</div>';
+setType('plane');drawRecent();loadFlights();setInterval(loadFlights,60000);
+</script>
+</body>
+</html>

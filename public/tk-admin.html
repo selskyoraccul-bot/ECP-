@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Рейсы и билеты</title>
+
+
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a73c9;--ink:#2b3640;--muted:#7b8894;--line:#e1e6ea;--panel:#f5f7f9}
+body{font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:13px;background:#fff;color:var(--ink);min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:12px 12px 40px;display:grid;gap:12px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:700;font-size:13px}.btn:hover{background:#155fa5}
+.btn.light{background:#fff;color:var(--ink);border:1px solid #cfd8df}.btn.light:hover{background:#eef2f6}
+.btn.red{background:#fff;color:#b00020;border:1px solid #e3b4bb}.btn.red:hover{background:#fdeeee}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:10px}
+h2{font-size:15px}
+input,textarea{font:inherit;border:1px solid #cfd8df;border-radius:6px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+.err{color:#b00020;font-weight:600;min-height:18px}.ok{color:#2e8b57;font-weight:600}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:var(--blue);color:#fff;border-radius:6px;padding:10px 18px}.stat b{font-size:24px;display:block}.stat span{font-size:12px;opacity:.85}
+.fl{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#fff}.fl h3{font-size:16px}.fl .meta{color:var(--muted);margin-top:2px}
+.sold{text-align:center;min-width:70px}.sold b{font-size:24px;display:block;line-height:1}.sold span{font-size:11px;color:var(--muted)}
+.chip{display:inline-block;border-radius:10px;padding:1px 9px;font-size:11px;font-weight:700;border:1px solid var(--blue);margin-left:6px;vertical-align:2px}
+.chip.open{background:var(--blue);color:#fff}.chip.closed{background:#fff;color:#b00020;border-color:#b00020}
+.acts{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+dialog{border:0;border-radius:8px;width:min(760px,96vw);max-height:90vh;padding:0;background:#fff;color:var(--ink)}dialog::backdrop{background:#0008}
+.dh{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dh h3{flex:1}
+.tw{overflow:auto;max-height:60vh}table{width:100%;border-collapse:collapse}th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--blue);color:#fff}td.code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:1px}
+.empty{padding:24px;text-align:center;color:var(--muted)}.hint{color:var(--muted);line-height:1.5}
+pre{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow:auto}
+@media(max-width:560px){.fl{grid-template-columns:1fr}.sold{text-align:left}}
+</style>
+</head>
+<body>
+
+<main id="app"></main>
+<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><input id="q" placeholder="Поиск по имени или коду" style="max-width:240px"><button class="btn light" id="csv">Скачать CSV</button><button class="btn" id="dx">Закрыть</button></div><div class="tw" id="tw"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TN={plane:'Самолёт',train:'Поезд',bus:'Автобус',car:'Авто'};
+const dur=m=>Math.floor(m/60)+'ч '+String(m%60).padStart(2,'0')+' мин';
+function auth(){var u='',k='';try{u=JSON.parse(localStorage.getItem('mis_s'))||''}catch(e){}if(u)k=localStorage.getItem('mis_auth_'+u)||localStorage.getItem('mis_auth_'+String(u).toLowerCase())||'';return u&&k?{'x-ev-user':u,'x-ev-token':k}:{}}
+function denied(msg){app.innerHTML='<div class="card"><h2>Нет доступа</h2><div class="hint">'+esc(msg)+'</div></div>'}
+async function api(path,body){
+ const h=Object.assign(body?{'content-type':'application/json'}:{},auth());
+ const r=await fetch('/api/tk/admin/'+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(r.status===401||r.status===403){denied(r.status===401?'Подтвердите вход через Telegram и откройте раздел снова.':'Раздел доступен только администратору.');throw new Error('Нужен вход')}
+ if(!r.ok)throw new Error(d.error||'Ошибка '+r.status);return d}
+let FL=[],cur=null,rows=[];
+async function load(){
+  try{FL=await api('flights')}catch(e){return}
+  
+  const total=FL.reduce((n,f)=>n+f.sold,0);
+  app.innerHTML=`<div class="stats"><div class="stat"><b>${FL.length}</b><span>рейсов</span></div><div class="stat"><b>${total}</b><span>билетов выдано</span></div></div>`
+  +(FL.length?FL.map(f=>`<div class="card fl"><div><h3>${esc(f.a)} → ${esc(f.b)}<span class="chip ${f.open?'open':'closed'}">${f.open?'регистрация открыта':'регистрация закрыта'}</span></h3><div class="meta">${esc(f.d)}–${esc(f.e)} · ${dur(f.m)} · ${TN[f.t]||''} · от ${f.p.toLocaleString('ru-RU')} ₽${f.s?' · '+esc(f.s):''}</div></div><div class="sold"><b>${f.sold}</b><span>билетов</span></div><div class="acts"><button class="btn" data-a="list" data-id="${f.id}">Пассажиры</button><button class="btn light" data-a="toggle" data-id="${f.id}">${f.open?'Закрыть регистрацию':'Открыть регистрацию'}</button><button class="btn red" data-a="reset" data-id="${f.id}">Сбросить билеты</button><button class="btn red" data-a="del" data-id="${f.id}">Удалить рейс</button></div></div>`).join(''):'<div class="card">Рейсов пока нет. Добавьте их ниже.</div>')
+  +`<div class="card"><h2>Добавить рейсы</h2><div class="hint">Каждый рейс отдельным блоком, блоки разделяйте пустой строкой. Пример:</div><pre>Минск-Москва
+5:20-9:50
+от 9000
+Вау-скидка: Нет
+Транспорт: Автобус</pre><div class="hint">Можно и в одну строку: <code>Минск-Москва 5:20-9:50 от 9000 Вау-скидка: Нет Транспорт: Автобус</code>. Прибытие на следующий день: <code>21:40-9:55+1</code>. Своя плашка: <code>Акция: Едем с комфортом</code>. Транспорт: Самолёт, Поезд, Автобус, Авто.</div><textarea id="nt" placeholder="Вставьте рейсы сюда"></textarea><div class="err" id="ne"></div><div><button class="btn" id="na">Добавить</button></div></div>
+<div class="card"><h2>Опасная зона</h2><div class="hint">Удаляет все билеты по всем рейсам без возможности восстановления. Сначала скачайте CSV по нужным рейсам.</div><div><button class="btn red" id="ra">Сбросить все билеты</button></div></div>`}
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const id=+b.dataset.id,f=FL.find(x=>x.id===id),a=b.dataset.a;
+  try{
+    if(a==='list')openList(f);
+    else if(a==='toggle'){await api('flight/status',{id,open:!f.open});load()}
+    else if(a==='reset'){if(confirm(`Удалить все билеты рейса «${f.a} → ${f.b}» (${f.sold} шт.)? Это нельзя отменить.`)){await api('flight/reset',{id});load()}}
+    else if(a==='del'){if(confirm(`Удалить рейс «${f.a} → ${f.b}» вместе со всеми его билетами? Это нельзя отменить.`)){await api('flight/delete',{id});load()}}
+  }catch(er){if(er.message!=='Нужен вход')alert(er.message)}});
+app.addEventListener('click',async e=>{
+  if(e.target.id==='na'){const t=$('#nt').value,el=$('#ne');el.className='err';el.textContent='';
+    try{const r=await api('flights/add',{text:t});await load();const ne=$('#ne');ne.className=r.errors.length?'err':'ok';ne.innerHTML=`Добавлено: ${r.added}. Уже были в списке: ${r.skipped}.`+(r.errors.length?'<br>'+r.errors.map(esc).join('<br>'):'');if(r.errors.length)$('#nt').value=t}
+    catch(er){if(er.message!=='Нужен вход')el.textContent=er.message}}
+  if(e.target.id==='ra'){if(prompt('Будут удалены ВСЕ билеты по всем рейсам. Для подтверждения введите слово СБРОСИТЬ')==='СБРОСИТЬ'){try{await api('flight/reset',{id:'all'});load()}catch(er){if(er.message!=='Нужен вход')alert(er.message)}}}});
+async function openList(f){
+  cur=f;$('#dt').textContent=`${f.a} → ${f.b}, ${f.d}`;$('#q').value='';$('#tw').innerHTML='<div class="empty">Загрузка…</div>';$('#dlg').showModal();
+  try{rows=await api('tickets?flight='+f.id);drawRows()}catch(er){$('#dlg').close()}}
+function drawRows(){
+  const q=$('#q').value.trim().toLowerCase(),R=rows.filter(r=>!q||(r.first+' '+r.last+' '+r.code).toLowerCase().includes(q));
+  $('#tw').innerHTML=R.length?`<table><thead><tr><th>№</th><th>Имя</th><th>Фамилия</th><th>Код билета</th><th>Дата поездки</th><th>Место</th></tr></thead><tbody>${R.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.first)}</td><td>${esc(r.last)}</td><td class="code">${esc(r.code)}</td><td>${esc(r.travel_date.split('-').reverse().join('.'))}</td><td>${esc(r.seat||'—')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Билетов нет</div>'}
+$('#q').oninput=drawRows;$('#dx').onclick=()=>$('#dlg').close();
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+$('#csv').onclick=()=>{
+  const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"',head=['Имя','Фамилия','Код билета','Дата поездки','Место'];
+  const txt='\ufeff'+[head].concat(rows.map(r=>[r.first,r.last,r.code,r.travel_date,r.seat])).map(r=>r.map(c).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=`tickets_${cur.a}-${cur.b}_${cur.d.replace(':','-')}.csv`;document.body.appendChild(a);a.click();a.remove()};
+load();
+</script>
+</body>
+</html>

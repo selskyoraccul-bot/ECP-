@@ -3,12 +3,10 @@ const Database = require("better-sqlite3");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const dns = require("node:dns");
-// Some hosting environments prefer broken IPv6 routes; prefer IPv4 for outbound API calls.
-try { dns.setDefaultResultOrder("ipv4first"); } catch {}
 
 const app = express();
 app.use("/api/ev", express.json({ limit: "10mb" }));
+app.use("/api/tk", express.json({ limit: "300kb" }));
 app.use(express.json({ limit: "32kb" }));
 
 const PORT = Number(process.env.PORT || 3000);
@@ -121,38 +119,16 @@ let telegramReady = false;
 let telegramStartupError = "";
 
 async function tg(method, payload = {}) {
-  const url = `https://api.telegram.org/bot${BOT_TOKEN}/${method}`;
-  let lastError;
-  // Transient DNS/TLS/socket errors can occur on cold starts; retry briefly.
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15000)
-      });
-      const raw = await response.text();
-      let data;
-      try { data = JSON.parse(raw); }
-      catch { throw new Error(`Telegram API вернул не JSON (HTTP ${response.status}).`); }
-      if (!response.ok || !data.ok) {
-        throw new Error(data.description || `Telegram API HTTP ${response.status}`);
-      }
-      return data.result;
-    } catch (error) {
-      lastError = error;
-      const cause = error && error.cause;
-      const detail = [error && error.message, cause && cause.code, cause && cause.message]
-        .filter(Boolean).join(" | ");
-      console.warn(`Telegram ${method}: попытка ${attempt}/3 не удалась: ${detail}`);
-      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500));
-    }
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok || !data.ok) {
+    throw new Error(data.description || "Telegram API request failed");
   }
-  const cause = lastError && lastError.cause;
-  const detail = [lastError && lastError.message, cause && cause.code, cause && cause.message]
-    .filter(Boolean).join(" | ");
-  throw new Error(`Не удалось связаться с Telegram (${method}): ${detail || "неизвестная ошибка сети"}`);
+  return data.result;
 }
 
 async function initializeTelegram() {
@@ -169,14 +145,10 @@ async function initializeTelegram() {
       allowed_updates: ["message"]
     });
     telegramReady = true;
-    telegramStartupError = "";
     console.log("Telegram bot and webhook are ready.");
   } catch (error) {
-    telegramReady = false;
     telegramStartupError = error.message || "Не удалось настроить Telegram.";
     console.error("Telegram setup error:", telegramStartupError);
-    // Keep retrying after temporary outbound-network failures without restarting Render.
-    setTimeout(initializeTelegram, 30000).unref();
   }
 }
 
@@ -515,6 +487,179 @@ app.use("/api/ev/people", (req, res) => {
   res.json({ ok: true });
 });
 
+
+
+// ===== Покупка билетов: рейсы, места, коды (бывший проект «Функция») =====
+db.exec(`
+CREATE TABLE IF NOT EXISTS tk_flights (id INTEGER PRIMARY KEY, t TEXT, a TEXT, b TEXT, d TEXT, e TEXT, m INTEGER, p INTEGER, s TEXT, is_open INTEGER DEFAULT 1, created INTEGER);
+CREATE TABLE IF NOT EXISTS tk_tickets (code TEXT PRIMARY KEY, flight_id INTEGER, travel_date TEXT, first TEXT, last TEXT, seat TEXT, buyer TEXT, created INTEGER);
+CREATE TABLE IF NOT EXISTS tk_seats (flight_id INTEGER, travel_date TEXT, seat TEXT, PRIMARY KEY (flight_id, travel_date, seat));
+CREATE INDEX IF NOT EXISTS tk_tickets_flight ON tk_tickets(flight_id);
+`);
+const tkParse = (() => {
+// ---------- разбор текста с рейсами ----------
+const T_ALIAS = { 'самолет': 'plane', 'самолёт': 'plane', 'авиа': 'plane', plane: 'plane', 'поезд': 'train', 'жд': 'train', train: 'train', 'автобус': 'bus', bus: 'bus', 'авто': 'car', 'автомобиль': 'car', 'такси': 'car', 'машина': 'car', car: 'car' };
+function parseFlights(txt) {
+  const nz = x => x.trim().toLowerCase().replace(/ё/g, 'е'), cap = x => x.charAt(0).toUpperCase() + x.slice(1),
+    known = new Set(['москва', 'санкт-петербург', 'казань', 'сочи', 'екатеринбург', 'каир', 'стамбул', 'дубай', 'минск']),
+    TM = /(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})(?:\s*\(?\+(\d)\)?)?/,
+    list = [], errs = []; let rec = {}, cnt = 0;
+  const split = r => {
+    r = r.replace(/\s+/g, ' ').trim(); const m = r.split(/\s*(?:[–—→]|\s-\s)\s*/); if (m.length === 2) return m;
+    const h = r.split('-').map(x => x.trim()); if (h.length === 2) return h;
+    for (const both of [true, false]) for (let i = 1; i < h.length; i++) {
+      const a = h.slice(0, i).join('-'), b = h.slice(i).join('-'), ka = known.has(nz(a)), kb = known.has(nz(b));
+      if (both ? ka && kb : ka || kb) return [a, b];
+    }
+    return null;
+  };
+  const flush = () => {
+    const r = rec; rec = {}; if (!Object.keys(r).length) return; cnt++; const miss = [];
+    if (!r.ab) miss.push('маршрут (например, Минск-Москва)'); if (!r.tm) miss.push('время (например, 5:20-9:50)');
+    if (!r.p) miss.push('цену (например, от 9000)'); if (!r.t) miss.push('транспорт');
+    if (miss.length) { errs.push('Рейс ' + cnt + (r.route ? ' («' + r.route + '»)' : '') + ': не указано — ' + miss.join(', ')); return; }
+    const [h1, m1, h2, m2, dd] = r.tm, dep = h1 * 60 + m1; let arr = h2 * 60 + m2 + dd * 1440; if (!dd && arr <= dep) arr += 1440;
+    const pad = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    list.push({ t: r.t, a: r.ab[0], b: r.ab[1], d: pad(h1, m1), e: pad(h2, m2), m: arr - dep, p: r.p, s: r.act || (r.wow ? 'Вау-скидка!' : '') });
+  };
+  txt.split('\n').forEach(raw => {
+    const L = raw.replace(/\u00a0/g, ' ').trim();
+    if (!L) { flush(); return; } if (/^(#|\/\/)/.test(L)) return;
+    const tm = L.match(TM), pos = [tm ? tm.index : -1, L.search(/от\s*\d/i), L.search(/цена/i), L.search(/вау/i), L.search(/акци/i), L.search(/транспорт/i)].filter(i => i >= 0),
+      head = L.slice(0, pos.length ? Math.min(...pos) : L.length).trim(), priceOnly = /^\d+(?:\s\d{3})*\s*(?:₽|руб\.?|р\.?)?$/i.test(L);
+    let ab = null; if (head && !/[\d:]/.test(head) && /[-–—→]/.test(head)) { ab = split(head); if (!ab) errs.push('Не удалось разделить города: «' + head + '». Используйте «-» или «—»'); }
+    if (ab && rec.ab) flush(); if (tm && rec.tm) flush();
+    if (ab) { rec.route = head; rec.ab = ab.map(x => cap(x.trim())); rec.ab.forEach(x => known.add(nz(x))); }
+    else if (!tm && !pos.length && !priceOnly && !head.includes('-')) errs.push('Не понял строку: «' + L + '»');
+    if (tm) { const v = [+tm[1], +tm[2], +tm[3], +tm[4], tm[5] ? +tm[5] : 0]; if (v[0] < 24 && v[2] < 24 && v[1] < 60 && v[3] < 60) rec.tm = v; else errs.push('Неверное время: «' + tm[0] + '»'); }
+    const pm = L.match(/(?:от|цена)\s*[:=]?\s*(\d+(?:\s\d{3})*)/i) || (priceOnly && L.match(/^(\d+(?:\s\d{3})*)/)); if (pm) rec.p = +pm[1].replace(/\s/g, '');
+    const wm = L.match(/вау[-\s]*скидк[а-яё]*\s*[:=]?\s*([A-Za-zА-Яа-яЁё]+)/i); if (wm) rec.wow = /^(да|yes|есть|true|y)$/i.test(wm[1]);
+    const am = L.match(/акци[а-яё]*\s*[:=]\s*(.+?)(?=\s+(?:транспорт|вау|цена)|\s+от\s*\d|$)/i); if (am) rec.act = am[1].trim().slice(0, 80);
+    const tr = L.match(/транспорт\s*[:=]?\s*([A-Za-zА-Яа-яЁё]+)/i);
+    if (tr) { const t = T_ALIAS[nz(tr[1])]; if (t) rec.t = t; else errs.push('Неизвестный транспорт «' + tr[1] + '». Допустимо: Самолёт, Поезд, Автобус, Авто'); }
+  });
+  flush(); return { list, errs };
+}
+function flightId(f) { let k = 0; for (const ch of [f.a, f.b, f.d, f.e, f.t].join('|')) k = (Math.imul(k, 31) + ch.charCodeAt(0)) >>> 0; return k % 900000000 + 100000000; }
+
+  return { parseFlights, flightId };
+})();
+
+const TK_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const tkCode = () => { let s = ""; for (const x of crypto.randomBytes(8)) s += TK_ALPHA[x & 31]; return "RB-" + s.slice(0, 4) + "-" + s.slice(4); };
+const TK_NAME = /^[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё' -]{0,38}[A-Za-zА-Яа-яЁё]$/;
+const TK_SEAT = /^\d{1,3}[A-Za-zА-Яа-яЁё]$/;
+const tkClean = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+const tkRate = new Map();
+function tkLimited(key, limit, ms) {
+  const now = Date.now(), a = (tkRate.get(key) || []).filter(t => now - t < ms);
+  a.push(now); tkRate.set(key, a); return a.length > limit;
+}
+const tkFlightRow = r => ({ id: r.id, t: r.t, a: r.a, b: r.b, d: r.d, e: r.e, m: r.m, p: r.p, s: r.s === "-" ? "" : (r.s || ""), open: r.is_open === 1 });
+const tkTaken = (fid, date) => db.prepare("SELECT seat FROM tk_seats WHERE flight_id=? AND travel_date=?").all(fid, date).map(r => r.seat);
+function tkAdmin(req, res) {
+  const u = evUser(req);
+  if (!u) { res.status(401).json({ error: "Нужен вход" }); return null; }
+  if (evRole(u) !== "admin") { res.status(403).json({ error: "Только для администратора" }); return null; }
+  return u;
+}
+
+app.get("/api/tk/flights", (req, res) => {
+  res.json(db.prepare("SELECT * FROM tk_flights ORDER BY created, id").all().map(tkFlightRow));
+});
+app.get("/api/tk/seats", (req, res) => {
+  const fid = Number(req.query.flight), date = tkClean(req.query.date);
+  if (!Number.isInteger(fid) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Не выбран рейс или дата" });
+  res.json({ taken: tkTaken(fid, date) });
+});
+app.post("/api/tk/book", (req, res) => {
+  const u = evUser(req);
+  if (!u) return res.status(401).json({ error: "Нужен вход" });
+  if (tkLimited("book:" + u.id, 30, 3600000)) return res.status(429).json({ error: "Слишком много заказов. Попробуйте позже." });
+  const body = req.body || {}, fid = Number(body.flight), date = tkClean(body.date), ps = Array.isArray(body.passengers) ? body.passengers : [];
+  const lo = new Date(Date.now() - 864e5).toISOString().slice(0, 10), hi = new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10);
+  if (!Number.isInteger(fid)) return res.status(400).json({ error: "Не выбран рейс" });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < lo || date > hi || isNaN(new Date(date))) return res.status(400).json({ error: "Неверная дата поездки" });
+  if (ps.length < 1 || ps.length > 9) return res.status(400).json({ error: "Пассажиров может быть от 1 до 9" });
+  const people = ps.map(x => ({
+    first: tkClean(x && x.first), last: tkClean(x && x.last),
+    seat: tkClean(x && x.seat).replace(/[^0-9A-Za-zА-Яа-яЁё ]/g, "").slice(0, 12).toUpperCase() || "-"
+  }));
+  if (people.some(p => !TK_NAME.test(p.first) || !TK_NAME.test(p.last))) return res.status(400).json({ error: "Проверьте имя и фамилию: только буквы, пробел и дефис" });
+  const seated = people.map(p => p.seat).filter(s => TK_SEAT.test(s));
+  if (new Set(seated).size !== seated.length) return res.status(400).json({ error: "Одно и то же место выбрано для двух пассажиров" });
+  const f = db.prepare("SELECT * FROM tk_flights WHERE id=?").get(fid);
+  if (!f) return res.status(404).json({ error: "Такого рейса нет" });
+  if (f.is_open !== 1) return res.status(409).json({ error: "Регистрация на этот рейс закрыта" });
+  const busy = () => {
+    const taken = tkTaken(fid, date), clash = seated.filter(s => taken.includes(s));
+    return clash.length ? { error: "Место " + clash.join(", ") + " уже занято. Выберите другое.", taken } : null;
+  };
+  const c0 = busy(); if (c0) return res.status(409).json(c0);
+  const codes = people.map(tkCode), now = Date.now();
+  try {
+    db.transaction(() => {
+      people.forEach((p, i) => {
+        if (TK_SEAT.test(p.seat)) db.prepare("INSERT INTO tk_seats(flight_id,travel_date,seat) VALUES(?,?,?)").run(fid, date, p.seat);
+        db.prepare("INSERT INTO tk_tickets(code,flight_id,travel_date,first,last,seat,buyer,created) VALUES(?,?,?,?,?,?,?,?)")
+          .run(codes[i], fid, date, p.first, p.last, p.seat, String(u.id), now);
+      });
+    })();
+  } catch (e) {
+    const c = busy(); if (c) return res.status(409).json(c);
+    throw e;
+  }
+  res.json({ tickets: people.map((p, i) => ({ first: p.first, last: p.last, code: codes[i] })) });
+});
+app.get("/api/tk/my", (req, res) => {
+  const u = evUser(req);
+  if (!u) return res.status(401).json({ error: "Нужен вход" });
+  const rows = db.prepare("SELECT t.code,t.first,t.last,t.seat,t.travel_date,f.a,f.b,f.d FROM tk_tickets t LEFT JOIN tk_flights f ON f.id=t.flight_id WHERE t.buyer=? ORDER BY t.created DESC").all(String(u.id));
+  res.json({ tickets: rows.map(r => ({ code: r.code, first: r.first, last: r.last, seat: r.seat === "-" ? "" : r.seat, date: r.travel_date, a: r.a || "", b: r.b || "", d: r.d || "" })) });
+});
+
+app.get("/api/tk/admin/flights", (req, res) => {
+  if (!tkAdmin(req, res)) return;
+  const sold = {};
+  db.prepare("SELECT flight_id, COUNT(*) c FROM tk_tickets GROUP BY flight_id").all().forEach(r => { sold[r.flight_id] = r.c; });
+  res.json(db.prepare("SELECT * FROM tk_flights ORDER BY created, id").all().map(r => Object.assign(tkFlightRow(r), { sold: sold[r.id] || 0 })));
+});
+app.get("/api/tk/admin/tickets", (req, res) => {
+  if (!tkAdmin(req, res)) return;
+  const id = Number(req.query.flight);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Не выбран рейс" });
+  res.json(db.prepare("SELECT code,first,last,seat,travel_date FROM tk_tickets WHERE flight_id=? ORDER BY travel_date, created").all(id)
+    .map((r, i) => ({ id: i + 1, travel_date: r.travel_date, first: r.first, last: r.last, seat: r.seat === "-" ? "" : r.seat, code: r.code })));
+});
+app.post("/api/tk/admin/:op(flight/status|flight/reset|flight/delete|flights/add)", (req, res) => {
+  if (!tkAdmin(req, res)) return;
+  const b = req.body || {}, id = Number(b.id), op = req.params.op;
+  const wipe = fid => { db.prepare("DELETE FROM tk_tickets WHERE flight_id=?").run(fid); db.prepare("DELETE FROM tk_seats WHERE flight_id=?").run(fid); };
+  if (op === "flight/status") {
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Не выбран рейс" });
+    db.prepare("UPDATE tk_flights SET is_open=? WHERE id=?").run(b.open ? 1 : 0, id);
+    return res.json({ ok: true });
+  }
+  if (op === "flight/reset") {
+    if (b.id === "all") { db.prepare("DELETE FROM tk_tickets").run(); db.prepare("DELETE FROM tk_seats").run(); }
+    else if (Number.isInteger(id)) wipe(id);
+    else return res.status(400).json({ error: "Не выбран рейс" });
+    return res.json({ ok: true });
+  }
+  if (op === "flight/delete") {
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Не выбран рейс" });
+    wipe(id); db.prepare("DELETE FROM tk_flights WHERE id=?").run(id);
+    return res.json({ ok: true });
+  }
+  const text = String(b.text == null ? "" : b.text);
+  if (!text.trim() || text.length > 20000) return res.status(400).json({ error: "Вставьте текст с рейсами (до 20 000 символов)" });
+  const { list, errs } = tkParse.parseFlights(text);
+  if (list.length > 100) return res.status(400).json({ error: "За один раз можно добавить до 100 рейсов" });
+  let added = 0, now = Date.now();
+  const ins = db.prepare("INSERT OR IGNORE INTO tk_flights(id,t,a,b,d,e,m,p,s,is_open,created) VALUES(?,?,?,?,?,?,?,?,?,1,?)");
+  for (const f of list) added += ins.run(tkParse.flightId(f), f.t, f.a, f.b, f.d, f.e, f.m, f.p, f.s || "-", now++).changes;
+  res.json({ added, skipped: list.length - added, errors: errs });
+});
 
 // ===== Резервная копия всей базы в Supabase (зашифрована) =====
 // На Render без платного диска файл SQLite стирается при перезапуске и деплое.
